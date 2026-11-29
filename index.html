@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ReFocus</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9ff;
+    --surface: #fff;
+    --surface-low: #f3f4fa;
+    --surface-alt: #eef0f7;
+    --line: #d9dce6;
+    --outline: #717886;
+    --ink: #1a1c21;
+    --muted: #474c57;
+    --blue: #415f91;
+    --on-blue: #fff;
+    --blue-hover: #34517f;
+    --blue-soft: #dbe5fa;
+    --on-blue-soft: #253959;
+    --green: #256752;
+    --green-soft: #ddefe5;
+    --amber: #80502f;
+    --amber-soft: #f9e8d9;
+    --purple: #62558a;
+    --purple-soft: #eee8f7;
+    --radius: 12px;
+    --bar: 64px;
+    --nav-height: 72px;
+    --content: 880px;
+    --text-sm: .875rem;
+    font-family: Roboto, "Noto Sans JP", "Yu Gothic UI", "Hiragino Sans", Meiryo, system-ui, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #121318;
+    --surface: #1b1d24;
+    --surface-low: #1a1c23;
+    --surface-alt: #22252e;
+    --line: #404550;
+    --outline: #949ba9;
+    --ink: #e3e6ee;
+    --muted: #c6cad5;
+    --blue: #aac7ff;
+    --on-blue: #0d305e;
+    --blue-hover: #c2d6ff;
+    --blue-soft: #334766;
+    --on-blue-soft: #dce6fb;
+    --green: #9bceb7;
+    --green-soft: #233d35;
+    --amber: #e9b68f;
+    --amber-soft: #423228;
+    --purple: #c9baf0;
+    --purple-soft: #373049;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); }
+  button, input, select { font: inherit; }
+  button, a, label, select { -webkit-tap-highlight-color: transparent; }
+  button, a, input, select { scroll-margin-block: 72px; }
+  button, select { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  button { color: inherit; }
+  button[disabled] { cursor: default; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  #page-title:focus { outline: none; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 1.375rem; font-weight: 500; line-height: 1.35; }
+  h2 { font-size: 1.125rem; font-weight: 600; line-height: 1.45; }
+  h3 { font-size: 1rem; font-weight: 500; }
+  p { line-height: 1.6; }
+  strong, .timer { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+  .icon { display: inline-block; width: 24px; height: 24px; flex: none; vertical-align: middle; }
+  .icon.sm { width: 18px; height: 18px; }
+  .muted { color: var(--muted); }
+  .small { font-size: var(--text-sm); }
+
+  .layout { min-height: 100dvh; background: var(--page); color: var(--ink); }
+  .app-shell.with-nav { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
+  .topbar { position: sticky; z-index: 2; top: 0; background: var(--page); border-bottom: 1px solid var(--line); }
+  .topbar-inner { min-height: var(--bar); max-width: var(--content); margin-inline: auto; padding-inline: 24px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .appbar-title { font-size: 1.375rem; font-weight: 500; }
+  .top-actions { display: flex; flex: none; align-items: center; gap: 2px; }
+  .icon-button { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+  .icon-button:hover { background: var(--surface-alt); color: var(--ink); }
+  .bottom-nav { position: fixed; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 104px)); justify-content: center; min-height: calc(var(--nav-height) + env(safe-area-inset-bottom)); padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); background: var(--surface-low); border-top: 1px solid var(--line); }
+  .nav-link { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 4px; border-radius: 12px; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+  .nav-icon { width: 56px; height: 32px; border-radius: 99px; display: grid; place-items: center; }
+  .nav-link:hover .nav-icon { background: var(--surface-alt); }
+  .nav-link.active { color: var(--ink); font-weight: 650; }
+  .nav-link.active .nav-icon { color: var(--on-blue-soft); background: var(--blue-soft); }
+
+  .main { max-width: var(--content); padding: 24px 24px 40px; margin-inline: auto; }
+  .narrow { max-width: 560px; margin-inline: auto; }
+  .home-stack { display: grid; gap: 26px; }
+  .page-note { margin: 0 0 16px; color: var(--muted); font-size: var(--text-sm); }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .stack { display: grid; gap: 16px; }
+  .panel { padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 999px; font-size: var(--text-sm); font-weight: 600; line-height: 1.35; text-align: center; }
+  .primary { color: var(--on-blue); background: var(--blue); }
+  .primary:hover { background: var(--blue-hover); }
+  .secondary { border-color: var(--outline); color: var(--blue); background: transparent; }
+  .ghost { color: var(--blue); background: transparent; }
+  .secondary:hover, .ghost:hover { background: var(--surface-alt); }
+  .tonal { color: var(--on-blue-soft); background: var(--blue-soft); }
+  .tonal:hover { filter: brightness(.96); }
+  .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .button-block { width: 100%; }
+  .chip, .pill { display: inline-flex; width: fit-content; align-items: center; gap: 6px; color: var(--on-blue-soft); background: var(--blue-soft); }
+  .chip { width: 36px; height: 36px; justify-content: center; flex: none; border-radius: 50%; }
+  .chip .icon { width: 20px; height: 20px; }
+  .pill { padding: 4px 8px; border-radius: 8px; font-size: .8125rem; font-weight: 600; }
+  .green { color: var(--green); background: var(--green-soft); }
+  .amber { color: var(--amber); background: var(--amber-soft); }
+  .purple { color: var(--purple); background: var(--purple-soft); }
+
+  .resume { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; border: 0; color: var(--on-blue-soft); background: var(--blue-soft); }
+  .resume h2 { font-size: 1.0625rem; }
+  .resume p { font-size: var(--text-sm); margin-top: 2px; }
+  .task-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .task-row { display: flex; gap: 16px; align-items: center; padding: 10px 12px 10px 16px; min-height: 70px; }
+  .task-row + .task-row { border-top: 1px solid var(--line); }
+  .task-icon { color: var(--muted); }
+  .task-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .task-info p { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .daily-stats { margin: 0; }
+  .stats .stat { padding-block: 4px; }
+  .stats .stat + .stat { padding-inline-start: 12px; border-left: 1px solid var(--line); }
+  .stat dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+  .stat dt .chip { width: 26px; height: 26px; }
+  .stat dt .icon { width: 16px; height: 16px; }
+  .stat dd { margin: 2px 0 0; font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .unit { margin-left: 4px; color: var(--muted); font-size: var(--text-sm); }
+  .result-stats { margin-bottom: 20px; }
+
+  .selection { display: inline-flex; max-width: 100%; }
+  .selection .button { flex: 1; min-width: 64px; border-radius: 0; }
+  .selection .button + .button { border-left: 0; }
+  .selection .button:first-child { border-radius: 999px 0 0 999px; }
+  .selection .button:last-child { border-radius: 0 999px 999px 0; }
+  .selection button[aria-pressed="true"] { background: var(--blue-soft); color: var(--on-blue-soft); }
+  .field-label { display: block; margin-bottom: 8px; font-size: var(--text-sm); font-weight: 600; }
+  .input { width: 100%; min-height: 48px; padding: 9px 12px; border: 1px solid var(--outline); border-radius: 4px; color: var(--ink); background: var(--surface); }
+  select.input { appearance: none; padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 53%, calc(100% - 11px) 53%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .start-instructions { display: grid; gap: 8px; padding: 12px 0 4px; text-align: center; }
+  .start-art { display: grid; place-items: center; position: relative; height: 123px; color: var(--blue); }
+  .phone-outline { position: relative; width: 60px; height: 90px; margin-bottom: 12px; transform: rotate(-26deg) skewY(14deg) scaleY(.72); border: 2px solid currentColor; border-radius: 11px; background: var(--blue-soft); }
+  .phone-outline::before { content: ""; position: absolute; top: 7px; left: 7px; width: 11px; height: 11px; border: 2px solid currentColor; border-radius: 50%; }
+  .phone-base { position: absolute; width: 110px; border-bottom: 1px solid var(--outline); bottom: 15px; }
+
+  .immersive {
+    color-scheme: dark;
+    --page: #162238;
+    --surface-low: #1c2b44;
+    --surface-alt: #263854;
+    --line: #34455f;
+    --outline: #8497b6;
+    --ink: #eef3ff;
+    --muted: #c5d0e4;
+    --blue: #c2d5ff;
+    --on-blue: #17325f;
+    --blue-hover: #d9e5ff;
+    --blue-soft: #304568;
+    --on-blue-soft: #dce9ff;
+  }
+  .focus-surface { min-height: calc(100dvh - var(--bar) - 1px - var(--nav-height) - env(safe-area-inset-bottom)); display: grid; place-items: center; padding: 28px 20px; }
+  .focus-content { width: min(100%, 408px); text-align: center; display: grid; gap: 16px; justify-items: center; }
+  .focus-content h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
+  .focus-status { color: var(--muted); font-size: var(--text-sm); }
+  .focus-surface p { color: var(--muted); }
+  .timer { font-size: clamp(3rem, 12vw, 4.75rem); font-weight: 450; font-variant-numeric: tabular-nums; line-height: 1.08; }
+  .time-block { display: grid; gap: 8px; justify-items: center; padding-block: 14px; }
+  .focus-actions { width: 100%; display: grid; gap: 8px; }
+  .focus-actions .primary, .quiet-card .primary { min-height: 54px; font-size: 1.0625rem; }
+  .focus-actions > .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .focus-actions .secondary, .focus-surface .ghost { color: var(--ink); }
+  .grace-ring { --progress: 100%; width: 152px; aspect-ratio: 1; display: grid; place-items: center; padding: 5px; border-radius: 50%; background: conic-gradient(var(--blue) var(--progress), var(--blue-soft) 0); }
+  .grace-inner { width: 100%; height: 100%; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: 50%; background: var(--page); }
+  .grace-inner .timer { font-size: 3.5rem; }
+  .count-caption { font-size: var(--text-sm); color: var(--muted); }
+  .center-card { text-align: center; justify-items: center; }
+  .rest-panel .timer { color: var(--green); padding-block: 8px; }
+  .workspace-mock { position: relative; min-height: 410px; display: grid; background: var(--surface-low); }
+  .mock-document { display: grid; align-content: start; gap: 14px; width: min(86%, 360px); margin: 76px auto 10px; padding: 20px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); }
+  .mock-line { height: 7px; border-radius: 3px; background: var(--surface-alt); }
+  .mock-line:nth-child(3n) { width: 79%; }
+  .mock-line:nth-child(4n) { width: 56%; }
+  .hint-banner { position: absolute; inset: 8px 8px auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); }
+  .hint-banner strong { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); }
+  .hint-banner .secondary { border: 0; color: var(--amber); }
+  .signal-layer { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgb(0 0 0 / .34); border-radius: var(--radius); }
+  .signal-card { width: min(100%, 360px); justify-items: center; text-align: center; border: 0; border-radius: 28px; background: var(--surface-low); }
+  .signal-card .button-row { justify-content: center; }
+  :root[data-grayscale="true"] { filter: grayscale(var(--grayscale-amount, 100%)); }
+  .feedback-value { color: var(--blue); font-size: clamp(2.75rem, 8vw, 4rem); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.12; }
+  .reward { position: relative; display: grid; place-items: center; width: 94px; height: 84px; }
+  .reward .chip { width: 58px; height: 58px; }
+  .reward .chip .icon { width: 28px; height: 28px; }
+  .reward.celebrate .chip { animation: reward-pop .75s cubic-bezier(.18,.8,.36,1.4) both; }
+  .reward i { position: absolute; width: 7px; height: 7px; left: 50%; top: 50%; background: var(--spark); border-radius: 2px; animation: burst .9s ease-out both; pointer-events: none; }
+  @keyframes reward-pop { from { transform: scale(.64); opacity: .4; } 70% { transform: scale(1.14); } to { transform: scale(1); opacity: 1; } }
+  @keyframes burst { from { transform: rotate(var(--angle)) translateX(14px); opacity: 0; } 35% { opacity: 1; } to { transform: rotate(var(--angle)) translateX(58px) rotate(130deg); opacity: 0; } }
+
+  .timeline { display: flex; height: 14px; overflow: hidden; gap: 2px; border-radius: 7px; background: var(--surface-alt); }
+  .timeline span { min-width: 2px; }
+  .timeline .focus, .legend-dot.focus { background: #48679b; }
+  .timeline .work, .legend-dot.work { background: #8e9fb9; }
+  .timeline .rest, .legend-dot.rest { background: #4e8973; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--text-sm); }
+  .legend li, .list-row { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .list { display: grid; list-style: none; margin: 0; padding: 0; }
+  .list-row { justify-content: space-between; min-height: 56px; padding-block: 8px; }
+  .list-row + .list-row, .setting-row + .setting-row { border-top: 1px solid var(--line); }
+  .list-name { display: flex; align-items: center; gap: 10px; }
+  .rank { min-width: 24px; color: var(--blue); text-align: center; }
+  .invite code { font-size: 1rem; font-weight: 600; letter-spacing: .06em; }
+  .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart { width: 100%; height: 248px; display: block; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding-block: 8px; }
+  .setting-row .input { max-width: 120px; }
+  .penalty-type + .penalty-type { border-top: 1px solid var(--line); }
+  .penalty-options { padding-inline-start: 14px; }
+  .penalty-range { padding-block: 8px 12px; }
+  .bracelet-row { flex-wrap: wrap; }
+  .pairing-progress { display: block; width: 100%; height: 8px; accent-color: var(--blue); }
+  .switch { appearance: none; cursor: pointer; flex: none; width: 52px; height: 32px; padding: 0; margin: 0; position: relative; border: 2px solid var(--outline); border-radius: 999px; background: var(--surface-alt); }
+  .switch::before { content: ""; position: absolute; inset: 6px auto auto 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: transform .14s; }
+  .switch:checked { border-color: var(--blue); background: var(--blue); }
+  .switch:checked::before { inset: 2px auto auto 2px; width: 24px; height: 24px; background: var(--on-blue); transform: translateX(20px); }
+  input[type="range"] { accent-color: var(--blue); width: 100%; }
+  .range-label { display: flex; justify-content: space-between; gap: 8px; }
+  .debug-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .debug-grid .button { padding-inline: 8px; }
+  .setup-progress { display: grid; justify-items: center; gap: 8px; color: var(--muted); font-size: var(--text-sm); }
+  .steps { display: flex; gap: 6px; }
+  .steps span { width: 26px; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps .current { background: var(--blue); }
+  .onboard .chip { width: 48px; height: 48px; }
+  .onboard .chip .icon { width: 24px; height: 24px; }
+  .onboard .start-art { width: 140px; height: 111px; }
+  .onboard-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .onboard-footer > :only-child { margin-inline-start: auto; }
+  dialog { width: min(calc(100% - 36px), 440px); padding: 0; color: var(--ink); background: var(--surface-low); border: 0; border-radius: 28px; }
+  dialog::backdrop { background: rgb(0 0 0 / .38); }
+  .dialog-content { padding: 24px; }
+  .dialog-content .button-row { justify-content: end; }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding-inline: 16px 8px; }
+    .bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .nav-icon { width: min(56px, 100%); }
+    .main { padding: 16px 16px 28px; }
+    .panel { padding: 16px; }
+    .home-stack { gap: 22px; }
+    .resume { gap: 10px 12px; }
+    .stats { gap: 8px; }
+    .stats .stat + .stat { padding-inline-start: 8px; }
+    .stat dt { font-size: .8125rem; }
+    .result-stats .chip { display: none; }
+  }
+  @media (max-width: 480px) {
+    .resume { grid-template-columns: auto minmax(0, 1fr); }
+    .resume > .button { grid-column: 2; justify-self: start; }
+    .debug-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 340px) {
+    .appbar-title { font-size: 1.125rem; }
+    .focus-actions > .button-row { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reward i { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+"use strict";
+const DATA = {
+  date: "11月29日（日）",
+  resume: "論文PDF 4章",
+  tasks: [
+    { id: "paper", name: "論文精読", detail: "論文PDF 4章", icon: "book", minutes: 25 },
+    { id: "lab", name: "実験", detail: "測定データの整理", icon: "flask", minutes: 50 },
+    { id: "code", name: "コーディング", detail: "分析スクリプト", icon: "code", minutes: 25 },
+  ],
+  sampleTask: { id: "materials", name: "資料整理", detail: "参考資料の見直し", icon: "file", minutes: 25 },
+  apps: [
+    { name: "辞書", icon: "book", tone: "" },
+    { name: "PDF", icon: "file", tone: "purple" },
+    { name: "研究室Slack", icon: "chat", tone: "green" },
+  ],
+  today: { returns: 4, points: 120, lab: 3 },
+  session: {
+    lifts: 2, returns: 1,
+    segments: [
+      { kind: "focus", seconds: 330 }, { kind: "work", seconds: 84 },
+      { kind: "focus", seconds: 192 }, { kind: "rest", seconds: 120 },
+    ],
+  },
+  people: [
+    { name: "高橋さん", points: 360 }, { name: "佐藤さん", points: 300 },
+    { name: "あなた", points: 270 }, { name: "田中さん", points: 195 },
+  ],
+  report: { days: ["月", "火", "水", "木", "金", "土", "日"], counts: [2, 3, 2, 4, 3, 2, 4], lastWeek: 15, recovered: 84 },
+  invite: "LAB-482",
+  braceletName: "電気腕輪 A01",
+  grace: 30,
+  phaseSeconds: { hint: 10, signal: 15 },
+  feedback: {
+    own: { points: 30, text: "自力で戻れました", note: "自分で選んで、集中を取り戻しました。", icon: "spark" },
+    hint: { points: 15, text: "ヒントで戻れました", note: "気づいた今から、続きを始めましょう。", icon: "refresh" },
+    signal: { points: 5, text: "作業に戻れました", note: "少しずつ、作業のペースを取り戻しましょう。", icon: "refresh" },
+    penalty: { points: 0, text: "ここから再開しましょう", note: "ひと息ついて、作業の続きを始めましょう。", icon: "refresh" },
+  },
+};
+
+const ICONS = {
+  bluetooth: '<path d="m7 7 10 10-5 4V3l5 4-10 10"/>',
+  target: '<path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3m0 6v3a2 2 0 0 1-2 2h-3m-6 0H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/>',
+  home: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16M8 16v-4m5 4V7m5 9V4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2.4-1.8 1-2.4-.7-2 3.5L5 10.9v2.2l-1.8 1.7 2 3.5 2.4-.7 1.8 1L10 21h4l.6-2.4 1.8-1 2.4.7 2-3.5-1.8-1.7v-2.2l1.8-1.7-2-3.5-2.4.7-1.8-1L14 3z"/>',
+  debug: '<path d="m8 5-2-2m10 2 2-2M3 10h3m12 0h3M3 16h3m12 0h3M12 11v9"/><rect x="6" y="5" width="12" height="16" rx="6"/><path d="M7 10h10"/>',
+  moon: '<path d="M20.9 13.3A8.9 8.9 0 1 1 10.7 3.1a7.5 7.5 0 0 0 10.2 10.2z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  refresh: '<path d="M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6"/>',
+  spark: '<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>',
+  book: '<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0 0 4h13M8 7h7m-7 4h5" transform="translate(0 -1)"/>',
+  flask: '<path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8"/>',
+  code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7M8 13h8m-8 4h6"/>',
+  chat: '<path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H9l-5 3v-4.5A7.5 7.5 0 0 1 3 6.9 7.5 7.5 0 0 1 9.5 4h4A7.5 7.5 0 0 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/>',
+  coffee: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a2 2 0 1 1 0 4h-2M6 3v2m4-2v2m4-2v2M3 22h16"/>',
+  time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+};
+
+const NAV = [
+  { route: "home", label: "ホーム", icon: "home" },
+  { route: "group", label: "グループ", icon: "users" },
+  { route: "report", label: "レポート", icon: "chart" },
+  { route: "settings", label: "設定", icon: "settings" },
+];
+
+const PAGES = {
+  home: "ReFocus", group: "グループ", report: "週次レポート", settings: "設定",
+  start: "フォーカス開始", focus: "集中中", lift: "持ち上げ", work: "作業に使う",
+  rest: "休憩", "rest-choice": "休憩", hint: "フォーカスの確認",
+  signal: "フォーカスの確認", penalty: "フォーカスの確認",
+  feedback: "復帰フィードバック", result: "フォーカス結果",
+  debug: "デバッグ画面", welcome: "初回セットアップ", concept: "初回セットアップ",
+  permissions: "権限の説明", setup: "ペナルティ設定",
+};
+const ONBOARDING = ["welcome", "concept", "permissions", "setup"];
+const SETUP_KEY = "refocus.setup.v1";
+const STRENGTH_OPTIONS = { low: "弱", medium: "中", high: "強" };
+const PENALTY_TYPES = [
+  { key: "vibration", label: "振動", enabled: true, controls: [
+    { key: "vibrationStrength", label: "振動の強さ", initial: "low", options: STRENGTH_OPTIONS },
+  ] },
+  { key: "sound", label: "音", enabled: false, controls: [
+    { key: "soundVolume", label: "音量", initial: 35 },
+    { key: "soundTone", label: "音色", initial: "chime", options: { chime: "チャイム", bell: "ベル", beep: "ビープ音" } },
+  ] },
+  { key: "grayscale", label: "画面グレー化", enabled: true, controls: [
+    { key: "grayscaleAmount", label: "グレー化の度合い", initial: 100 },
+  ] },
+  { key: "pavlok", label: "電気刺激（電気腕輪）", enabled: false, controls: [
+    { key: "electricStrength", label: "電気刺激の強さ", initial: "low", options: STRENGTH_OPTIONS },
+    { key: "electricPattern", label: "刺激のタイプ", initial: "intermittent", options: { continuous: "連続", intermittent: "断続" } },
+  ] },
+];
+const PENALTY_CONTROLS = PENALTY_TYPES.flatMap(({ controls }) => controls);
+const DEFAULT_PENALTIES = Object.fromEntries([
+  ...PENALTY_TYPES.map(({ key, enabled }) => [key, enabled]),
+  ...PENALTY_CONTROLS.map(({ key, initial }) => [key, initial]),
+]);
+const TIMELINE_LABELS = { focus: "伏せていた時間", work: "作業に使った時間", rest: "休憩" };
+const app = document.querySelector("#app");
+const dialog = document.querySelector("#dialog");
+const savedSetup = readSetup();
+const state = {
+  route: null, tasks: [...DATA.tasks], taskId: DATA.tasks[0].id, duration: 25,
+  setupComplete: savedSetup !== null,
+  theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  settings: { pause: false, grace: DATA.grace, ...DEFAULT_PENALTIES, ...savedSetup },
+  braceletPaired: false,
+  focusMilliseconds: 0, focusStartedAt: null,
+  deadline: null,
+  restMinutes: 5, restReturn: null, feedback: "own", score: .35,
+};
+let clockTimer;
+let braceletSearchTimer;
+
+function readSetup() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SETUP_KEY));
+    if (stored?.completed === true) {
+      const settings = {};
+      for (const { key } of PENALTY_TYPES) {
+        if (typeof stored.penalties?.[key] === "boolean") settings[key] = stored.penalties[key];
+      }
+      for (const { key, options } of PENALTY_CONTROLS) {
+        const value = stored.penalties?.[key];
+        const valid = options
+          ? typeof value === "string" && Object.hasOwn(options, value)
+          : Number.isInteger(value) && value >= 0 && value <= 100;
+        if (valid) settings[key] = value;
+      }
+      return settings;
+    }
+  } catch {
+    // The demo can run for the current session when storage is unavailable.
+  }
+  return null;
+}
+
+function saveSetup() {
+  const penalties = Object.fromEntries(Object.keys(DEFAULT_PENALTIES).map(key => [key, state.settings[key]]));
+  try {
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ completed: true, penalties }));
+  } catch {
+    // The setup remains complete in the current session.
+  }
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function icon(name, size = "") {
+  return `<svg class="icon ${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.target}</svg>`;
+}
+
+function button(label, action, { variant = "secondary", glyph, value, block = false, aria, disabled = false } = {}) {
+  return `<button type="button" class="button ${variant}${block ? " button-block" : ""}" data-action="${action}"${value === undefined ? "" : ` data-value="${escapeText(value)}"`}${aria ? ` aria-label="${escapeText(aria)}"` : ""}${disabled ? " disabled" : ""}>${glyph ? icon(glyph, "sm") : ""}${label}</button>`;
+}
+
+function chip(glyph, color = "") {
+  return `<span class="chip ${color}">${icon(glyph)}</span>`;
+}
+
+function page(content, subtitle = "", small = false) {
+  return `<main class="main"><div${small ? ' class="narrow"' : ""}>
+    ${subtitle ? `<p class="page-note">${subtitle}</p>` : ""}
+    ${content}
+  </div></main>`;
+}
+
+function phoneArt() {
+  return `<div class="start-art" aria-hidden="true"><span class="phone-outline"></span><span class="phone-base"></span></div>`;
+}
+
+function activeTask() {
+  return state.tasks.find(task => task.id === state.taskId) || state.tasks[0];
+}
+
+function navLink({ route, label, icon: glyph }) {
+  const active = route === state.route;
+  return `<a class="nav-link${active ? " active" : ""}" href="#${route}"${active ? ' aria-current="page"' : ""}><span class="nav-icon">${icon(glyph)}</span><span>${label}</span></a>`;
+}
+
+function iconButton(glyph, label, action, value = "") {
+  return `<button type="button" class="icon-button" data-action="${action}" data-value="${value}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
+}
+
+function stat(label, value, unit, glyph, tone = "") {
+  return `<div class="stat"><dt>${glyph ? chip(glyph, tone) : ""}${label}</dt><dd>${value}${unit ? `<span class="unit">${unit}</span>` : ""}</dd></div>`;
+}
+
+function homeView() {
+  const sampleAdded = state.tasks.includes(DATA.sampleTask);
+  return page(`<div class="home-stack">
+    <section class="resume panel">
+      <span class="resume-icon">${icon("book")}</span>
+      <div>
+        <h2>さっきの作業に戻る</h2>
+        <p>${DATA.resume} · ${DATA.tasks[0].name}</p>
+      </div>
+      ${button("集中を始める", "task-start", { variant: "primary", value: DATA.tasks[0].id })}
+    </section>
+    <section aria-labelledby="task-heading">
+      <div class="section-head"><h2 id="task-heading">今日のタスク</h2>${button("タスクを追加", "add-task", { variant: "tonal", glyph: "plus", disabled: sampleAdded })}</div>
+      <ul class="task-list">
+        ${state.tasks.map(task => `<li class="task-row">
+          <span class="task-icon">${icon(task.icon)}</span><div class="task-info"><h3>${escapeText(task.name)}</h3><p>${task.detail}</p></div>
+          ${button("開始", "task-start", { variant: "ghost", value: task.id, aria: `${task.name}を開始` })}
+        </li>`).join("")}
+      </ul>
+    </section>
+    <section aria-labelledby="today-heading">
+      <div class="section-head"><h2 id="today-heading">今日の記録</h2><span class="small muted">${DATA.date}</span></div>
+      <dl class="stats daily-stats">
+        ${stat("自力復帰", DATA.today.returns, "回")}
+        ${stat("獲得ポイント", DATA.today.points, "pt")}
+        ${stat("研究室で集中中", DATA.today.lab, "人")}
+      </dl>
+    </section>
+  </div>`);
+}
+
+function choiceButtons(choices, action, selected, disabled = false) {
+  return `<div class="selection">${choices.map(([value, label]) =>
+    `<button type="button" class="button secondary" data-action="${action}" data-value="${value}" aria-pressed="${value === selected}"${disabled ? " disabled" : ""}>${label}</button>`
+  ).join("")}</div>`;
+}
+
+function startView() {
+  return page(`<div class="panel stack">
+    <div><label class="field-label" for="task-choice">タスク</label>
+      <select class="input" id="task-choice">${state.tasks.map(task =>
+        `<option value="${task.id}"${task.id === state.taskId ? " selected" : ""}>${escapeText(task.name)}</option>`
+      ).join("")}</select></div>
+    <div><p class="field-label">集中時間</p>${choiceButtons([[25, "25分"], [50, "50分"], [0, "自由"]], "duration", state.duration)}</div>
+    <div class="start-instructions">
+      ${phoneArt()}<h2>スマホを伏せて置くと開始</h2>
+      <p class="small muted">右上のデバッグ画面で「伏せる」を選ぶと確認できます。</p>
+    </div>
+  </div>`, "", true);
+}
+
+function elapsedLabel(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function periodLabel(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}分${String(Math.floor(seconds % 60)).padStart(2, "0")}秒`;
+}
+
+function focusView(lifted = false) {
+  const clock = elapsedLabel(focusElapsed());
+  return `<main class="focus-surface">
+    <div class="focus-content">
+      <div class="focus-status">${lifted ? "フォーカスを一時中断" : "フォーカス中"}</div>
+      <h1 id="page-title" tabindex="-1">${escapeText(activeTask().name)}</h1>
+      ${lifted ? `
+        <p class="small">集中した時間 <strong>${clock}</strong></p>
+        <div class="grace-ring" id="grace-ring"><div class="grace-inner"><span id="grace-clock" class="timer" role="timer">${state.settings.grace}</span><span class="count-caption">秒</span></div></div>
+        <p>このまま置けば集中が続きます</p>
+        <div class="focus-actions">
+          ${button("置き直す", "return", { variant: "primary", glyph: "phone", value: "own" })}
+          <div class="button-row">${button("作業に使う", "go", { glyph: "file", value: "work" })}${button("休憩する", "rest-choice", { glyph: "coffee" })}</div>
+        </div>
+        ${button("集中を終了", "go", { variant: "ghost", value: "result" })}` : `
+        <div class="time-block"><span id="focus-clock" class="timer" role="timer">${clock}</span><p class="small">経過時間${state.duration ? ` / ${state.duration}分` : " / 自由"}</p></div>`}
+    </div>
+  </main>`;
+}
+
+function workView() {
+  return page(`<div class="stack">
+    <section class="panel">
+      <h2>許可アプリ</h2>
+      <ul class="list">${DATA.apps.map(item => `
+        <li class="list-row">
+          <div class="list-name">${chip(item.icon, item.tone)}<strong>${item.name}</strong></div>
+        </li>`).join("")}</ul>
+    </section>
+    ${button("集中に戻る", "go", { variant: "primary", value: "focus", block: true })}
+  </div>`, `${escapeText(activeTask().name)}で使うアプリを選べます。`, true);
+}
+
+function restPanel(route) {
+  const running = route === "rest";
+  if (running) {
+    const clock = elapsedLabel(state.restMinutes * 60);
+    return `<section class="panel stack center-card rest-panel">
+      ${chip("coffee", "green")}<p class="small muted">${state.restMinutes}分の休憩</p>
+      <span class="timer" id="rest-clock" role="timer">${clock}</span>
+      ${button("集中に戻る", "finish-rest", { variant: "primary", block: true })}
+    </section>`;
+  }
+  return `<section class="panel stack center-card rest-panel">
+    ${chip("coffee", "green")}
+    ${choiceButtons([[5, "5分"], [10, "10分"]], "rest-duration", state.restMinutes)}
+    <span class="timer">${elapsedLabel(state.restMinutes * 60)}</span>
+    ${button("休憩を始める", "go", { variant: "primary", value: "rest", block: true })}
+    ${button("集中に戻る", "go", { variant: "ghost", value: "focus" })}
+  </section>`;
+}
+
+function restView() {
+  return page(restPanel(state.route), state.route === "rest" ? "タイマーが終わると集中に戻ります。" : "", true);
+}
+
+function interventionView(phase) {
+  const note = `${escapeText(activeTask().name)}の途中でした`;
+  if (phase === "penalty") {
+    return page(`<section class="panel stack center-card quiet-card">
+      ${chip("target")}<h2>${note}</h2><p class="small muted">−10pt</p>
+      ${button("作業に戻る", "return", { variant: "primary", value: "penalty", block: true })}
+    </section>`, "", true);
+  }
+  const overlay = phase === "hint"
+    ? `<aside class="hint-banner"><strong>${icon("info", "sm")}今、何をしていましたっけ?</strong>
+        ${button("作業に戻る", "return", { value: "hint" })}</aside>`
+    : `<div class="signal-layer"><section class="panel stack signal-card" aria-label="作業に戻る合図">
+        ${chip("info", "amber")}<h2>${note}</h2>
+        <div class="button-row">${button("作業に戻る", "return", { variant: "primary", value: "signal" })}
+        ${button("あと5分", "signal-rest")}</div>
+      </section></div>`;
+  return page(`<div class="panel workspace-mock">
+    <div class="mock-document" aria-hidden="true">${icon("file")}${'<span class="mock-line"></span>'.repeat(9)}</div>
+    ${overlay}
+  </div>`, "", true);
+}
+
+function feedbackView() {
+  const detail = DATA.feedback[state.feedback];
+  const own = state.feedback === "own";
+  const sparks = own ? Array.from({ length: 9 }, (_, index) =>
+    `<i style="--angle:${index * 40}deg;--spark:${["#82a9ff", "#57ac8a", "#ac96ed"][index % 3]}"></i>`
+  ).join("") : "";
+  return page(`<section class="panel stack center-card">
+    <div class="reward${own ? " celebrate" : ""}" aria-hidden="true">${chip(detail.icon)}${sparks}</div>
+    <h2>${detail.text}</h2><p class="feedback-value">${detail.points ? "+" + detail.points : "±0"}<span class="unit">pt</span></p>
+    <p class="muted">${detail.note}</p>
+    ${button("集中に戻る", "go", { variant: "primary", value: "focus", block: true })}
+  </section>`, "", true);
+}
+
+function resultView() {
+  const session = DATA.session;
+  const total = session.segments.reduce((result, segment) => result + segment.seconds, 0);
+  const focusSeconds = session.segments.reduce((result, segment) =>
+    result + (segment.kind === "focus" ? segment.seconds : 0), 0);
+  const timelineName = session.segments.map(segment => `${TIMELINE_LABELS[segment.kind]} ${periodLabel(segment.seconds)}`).join("、");
+  return page(`<dl class="stats daily-stats result-stats" aria-label="セッションの記録">
+    ${stat("集中時間", elapsedLabel(focusSeconds), "", "time")}
+    ${stat("持ち上げ回数", session.lifts, "回", "phone", "amber")}
+    ${stat("うち自力復帰", session.returns, "回", "refresh", "green")}
+  </dl>
+  <div class="stack"><section class="panel stack"><h2>タイムライン</h2>
+    <div class="timeline" role="img" aria-label="${timelineName}">
+      ${session.segments.map(segment => `<span class="${segment.kind}" style="width:${100 * segment.seconds / total}%" title="${TIMELINE_LABELS[segment.kind]} ${periodLabel(segment.seconds)}"></span>`).join("")}
+    </div>
+    <ul class="legend">${Object.entries(TIMELINE_LABELS).map(([kind, label]) =>
+      `<li><span class="legend-dot ${kind}"></span>${label}</li>`).join("")}</ul>
+  </section>
+  ${button("ホームに戻る", "go", { variant: "primary", value: "home" })}</div>`, `${escapeText(activeTask().name)} · 表示例`);
+}
+
+function groupView() {
+  const total = DATA.people.reduce((points, person) => points + person.points, 0);
+  return page(`<div class="stack">
+    <dl class="panel daily-stats">${stat("今週のチーム合計", total.toLocaleString("ja"), "pt", "users", "green")}</dl>
+    <section class="panel">
+      <div class="section-head"><h2>今週のランキング</h2><span class="pill">自力復帰ポイント</span></div>
+      <ol class="list">${DATA.people.map((person, rank) => `
+        <li class="list-row"><span class="list-name"><strong class="rank">${rank + 1}</strong>${person.name}</span><strong>${person.points}<span class="unit">pt</span></strong></li>`
+      ).join("")}</ol>
+    </section>
+    <section class="panel invite"><p class="field-label">招待コード</p><code>${DATA.invite}</code></section>
+  </div>`);
+}
+
+function reportView() {
+  const { days, counts, lastWeek, recovered } = DATA.report;
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const alt = days.map((day, index) => `${day}曜日 ${counts[index]}回`).join("、");
+  return page(`<div class="stack">
+    <dl class="stats daily-stats report-metrics" aria-label="週次の記録">
+      ${stat("取り戻した時間", recovered, "分", "time", "green")}
+      ${stat("先週との比較", `+${total - lastWeek}`, "回", "chart")}
+    </dl>
+    <section class="panel stack"><div class="section-head"><h2>自力復帰回数の推移</h2><span class="pill">${total}回</span></div>
+      <canvas class="chart" id="chart" role="img" aria-label="${alt}">${alt}</canvas>
+    </section>
+  </div>`, "11月23日（月）〜11月29日（日）");
+}
+
+function drawChart() {
+  const canvas = document.querySelector("#chart");
+  if (!canvas) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  const theme = getComputedStyle(document.documentElement);
+  const { days, counts } = DATA.report;
+  const max = Math.max(...counts) + 1;
+  const top = 18;
+  const bottom = height - 31;
+  const span = (width - 31) / days.length;
+  const barWidth = Math.min(41, span * .57);
+  ctx.scale(ratio, ratio);
+  ctx.font = "13px sans-serif";
+  ctx.textAlign = "center";
+  for (let level = 0; level <= max; level++) {
+    const y = bottom - (bottom - top) * level / max;
+    ctx.strokeStyle = theme.getPropertyValue("--line");
+    ctx.beginPath();
+    ctx.moveTo(25, y);
+    ctx.lineTo(width - 4, y);
+    ctx.stroke();
+    ctx.fillStyle = theme.getPropertyValue("--muted");
+    ctx.fillText(level, 11, y + 4);
+  }
+  counts.forEach((count, index) => {
+    const center = 25 + (index + .5) * span;
+    const barHeight = (bottom - top) * count / max;
+    ctx.beginPath();
+    const bar = [center - barWidth / 2, bottom - barHeight, barWidth, barHeight];
+    if (ctx.roundRect) ctx.roundRect(...bar, [5, 5, 0, 0]);
+    else ctx.rect(...bar);
+    ctx.fillStyle = index === counts.length - 1 ? theme.getPropertyValue("--blue") : "#7f9edf";
+    ctx.fill();
+    ctx.fillStyle = theme.getPropertyValue("--ink");
+    ctx.fillText(count, center, bottom - barHeight - 7);
+    ctx.fillText(days[index], center, height - 9);
+  });
+}
+function switchRow(key, label) {
+  return `<label class="setting-row">
+    <strong>${label}</strong><input class="switch" type="checkbox" role="switch" data-setting="${key}"${state.settings[key] ? " checked" : ""}>
+  </label>`;
+}
+
+function penaltyControl({ key, label, options }) {
+  if (options) {
+    return `<div class="setting-row">
+      <label for="${key}"><strong>${label}</strong></label>
+      <select class="input" id="${key}" data-setting="${key}">${Object.entries(options).map(([value, text]) =>
+        `<option value="${value}"${state.settings[key] === value ? " selected" : ""}>${text}</option>`
+      ).join("")}</select>
+    </div>`;
+  }
+  return `<div class="penalty-range">
+    <label for="${key}" class="field-label range-label">${label} <output id="${key}-output" for="${key}">${state.settings[key]}%</output></label>
+    <input type="range" id="${key}" data-setting="${key}" min="0" max="100" value="${state.settings[key]}">
+  </div>`;
+}
+
+function penaltySettings() {
+  return `<section class="panel" aria-labelledby="penalty-settings">
+    <h2 id="penalty-settings">ペナルティの種類</h2>
+    ${PENALTY_TYPES.map(({ key, label, controls }) => `<div class="penalty-type">
+      ${switchRow(key, label)}
+      <div class="penalty-options" id="${key}-options"${state.settings[key] ? "" : " hidden"}>${controls.map(penaltyControl).join("")}</div>
+    </div>`).join("")}
+  </section>`;
+}
+
+function settingsView() {
+  return page(`<div class="stack">
+    <section class="panel">${switchRow("pause", "すべてのペナルティを一時停止")}</section>
+    ${penaltySettings()}
+    <section class="panel">
+      <div class="setting-row"><label for="grace-setting"><strong>猶予時間</strong></label>
+        <select class="input" id="grace-setting" data-setting="grace">${[15, 30, 45, 60].map(seconds =>
+          `<option value="${seconds}"${state.settings.grace === seconds ? " selected" : ""}>${seconds}秒</option>`
+        ).join("")}</select></div>
+    </section>
+    <section class="panel" aria-labelledby="bracelet-heading"><div class="setting-row bracelet-row">
+      <div class="list-name">${chip("bluetooth")}<div>
+        <h2 id="bracelet-heading">電気腕輪の連携</h2>
+        <p class="small muted">${state.braceletPaired ? `接続済み · ${DATA.braceletName}` : "未接続"}</p>
+      </div></div>
+      ${state.braceletPaired
+        ? button("登録を解除", "bracelet-unpair", { variant: "ghost" })
+        : button("ペアリング", "bracelet-pairing", { variant: "tonal" })}
+    </div></section>
+  </div>`, "", true);
+}
+
+function debugView() {
+  const controls = [
+    ["伏せる", "focus", "phone"], ["持ち上げる", "lift", "phone"], ["猶予切れ", "expired", "time"],
+    ["ヒント", "hint", "info"], ["合図", "signal", "info"], ["罰", "penalty", "target"],
+  ];
+  return page(`<div class="stack">
+    <section class="panel stack"><h2>状態を切り替える</h2>
+      <div class="debug-grid">${controls.map(([label, route, glyph]) =>
+        button(label, "debug-go", { value: route, glyph })
+      ).join("")}${button("自力復帰", "return", { variant: "primary", value: "own", glyph: "refresh" })}</div>
+    </section>
+    <section class="panel stack">
+      <label for="score" class="field-label range-label">意図スコア <output id="score-output" for="score">${state.score.toFixed(2)}</output></label>
+      <input type="range" id="score" min="0" max="1" step=".01" value="${state.score}">
+    </section>
+  </div>`, "", true);
+}
+
+function onboardingView() {
+  const step = ONBOARDING.indexOf(state.route);
+  const steps = `<div class="setup-progress"><span>ステップ ${step + 1} / ${ONBOARDING.length}</span>
+    <div class="steps" aria-hidden="true">${ONBOARDING.map((_, index) =>
+      `<span class="${index <= step ? "current" : ""}"></span>`).join("")}</div></div>`;
+  const concepts = [
+    { title: "目的のある使用は邪魔しない", visual: chip("target"), note: "集中中でも、辞書やPDFなど、タスクに必要なアプリを使えます。" },
+    { title: "伏せて置くと集中開始", visual: phoneArt(), note: "スマホを持ち上げたら、置き直す・作業に使う・休憩するから選べます。自分で作業に戻るとポイントを獲得できます。" },
+  ];
+  const permissions = [
+    ["使用状況", "アプリの使用状況を確認するため", "chart"],
+    ["アクセシビリティ", "作業に戻る合図を表示するため", "target"],
+    ["通知", "集中や休憩の切り替わりを知らせるため", "info"],
+  ];
+  const previous = step ? button("戻る", "go", { variant: "ghost", value: ONBOARDING[step - 1] }) : "";
+  if (step < 2) {
+    const concept = concepts[step];
+    return page(`<div class="stack onboard">${steps}
+      <section class="panel stack center-card">${concept.visual}<h2>${concept.title}</h2><p class="muted">${concept.note}</p></section>
+      <div class="onboard-footer">${previous}
+      ${button("次へ", "go", { variant: "primary", value: ONBOARDING[step + 1] })}</div>
+    </div>`, "", true);
+  }
+  if (step === 2) {
+    return page(`<div class="stack">${steps}
+      <section class="panel">
+        <ul class="list">${permissions.map(([title, note, glyph]) => `
+          <li class="list-row"><div class="list-name">${chip(glyph)}<div><h3>${title}</h3><p class="small muted">${note}</p></div></div></li>`
+        ).join("")}</ul>
+        <p class="small muted">このデモでは権限を変更せずに次へ進みます。</p>
+      </section>
+      <div class="onboard-footer">${previous}${button("許可する", "go", { variant: "primary", value: "setup" })}</div>
+    </div>`, "", true);
+  }
+  return page(`<div class="stack">${steps}${penaltySettings()}
+    <p class="small muted">ペナルティはあとから設定で変更できます。</p>
+    <div class="onboard-footer">${previous}${button("セットアップを完了", "finish-setup", { variant: "primary" })}</div>
+  </div>`, "", true);
+}
+
+const VIEWS = {
+  home: homeView, start: startView, focus: focusView, lift: () => focusView(true), work: workView, rest: restView, "rest-choice": restView,
+  hint: () => interventionView("hint"), signal: () => interventionView("signal"), penalty: () => interventionView("penalty"),
+  feedback: feedbackView, result: resultView, group: groupView, report: reportView, settings: settingsView,
+  debug: debugView, welcome: onboardingView, concept: onboardingView, permissions: onboardingView, setup: onboardingView,
+};
+
+function render() {
+  const title = PAGES[state.route];
+  const onboarding = ONBOARDING.includes(state.route);
+  const immersive = state.route === "focus" || state.route === "lift";
+  const grayscale = state.route === "penalty" && state.settings.grayscale;
+  const themeLabel = state.theme === "dark" ? "ライトモードに切り替える" : "ダークモードに切り替える";
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.grayscale = String(grayscale);
+  if (grayscale) document.documentElement.style.setProperty("--grayscale-amount", `${state.settings.grayscaleAmount}%`);
+  document.title = state.route === "home" ? title : `${title} · ReFocus`;
+  app.innerHTML = `<div class="layout${immersive ? " immersive" : ""}">
+    <div class="app-shell${onboarding ? "" : " with-nav"}">
+      <header class="topbar"><div class="topbar-inner">
+        ${immersive ? '<span class="appbar-title">ReFocus</span>' : `<h1 class="appbar-title" id="page-title" tabindex="-1">${title}</h1>`}
+        <div class="top-actions">
+          ${onboarding ? "" : iconButton("debug", "デバッグ画面", "go", "debug")}
+          ${iconButton(state.theme === "dark" ? "sun" : "moon", themeLabel, "theme")}
+        </div>
+      </div></header>
+      ${VIEWS[state.route]()}
+    </div>
+    ${onboarding ? "" : `<nav class="bottom-nav" aria-label="下部ナビゲーション">${NAV.map(navLink).join("")}</nav>`}
+  </div>`;
+  if (state.route === "report") drawChart();
+  updateClocks();
+}
+
+function focusElapsed() {
+  const running = state.focusStartedAt === null ? 0 : performance.now() - state.focusStartedAt;
+  return (state.focusMilliseconds + running) / 1000;
+}
+
+function displayRoute(next) {
+  if (state.route === next) return;
+  if (dialog.open) closeDialog();
+  clearInterval(clockTimer);
+  const focusNow = performance.now();
+  if (state.focusStartedAt !== null) {
+    state.focusMilliseconds += focusNow - state.focusStartedAt;
+  }
+  if (next === "start" || next === "home") state.focusMilliseconds = 0;
+  state.focusStartedAt = next === "focus" ? focusNow : null;
+  state.route = next;
+  state.deadline = null;
+  const now = Date.now();
+  if (next === "lift") {
+    state.deadline = now + state.settings.grace * 1000;
+  } else if (next === "rest") {
+    state.deadline = now + state.restMinutes * 60_000;
+  } else if (next === "hint" || next === "signal") {
+    state.deadline = now + DATA.phaseSeconds[next] * 1000;
+  }
+  render();
+  if (state.focusStartedAt !== null || state.deadline !== null) clockTimer = setInterval(updateClocks, 200);
+  window.scrollTo(0, 0);
+  document.querySelector("#page-title")?.focus({ preventScroll: true });
+}
+
+function go(next) {
+  if (!Object.hasOwn(VIEWS, next)) return;
+  if (window.location.hash !== `#${next}`) window.location.hash = next;
+  displayRoute(next);
+}
+
+function syncRoute() {
+  const route = window.location.hash.slice(1);
+  const initialRoute = state.setupComplete ? "home" : "welcome";
+  const available = Object.hasOwn(VIEWS, route) && (state.setupComplete || ONBOARDING.includes(route));
+  displayRoute(available ? route : initialRoute);
+}
+
+function returnToFocus(kind) {
+  state.feedback = kind;
+  go("feedback");
+}
+
+function finishRest() {
+  const kind = state.restReturn;
+  state.restReturn = null;
+  if (kind) returnToFocus(kind);
+  else go("focus");
+}
+
+function updateClocks() {
+  if (state.route === "focus") {
+    document.querySelector("#focus-clock").textContent = elapsedLabel(focusElapsed());
+    return;
+  }
+  if (state.deadline === null) return;
+  const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+  if (state.route === "lift") {
+    document.querySelector("#grace-clock").textContent = seconds;
+    document.querySelector("#grace-ring").style.setProperty("--progress", `${100 * seconds / state.settings.grace}%`);
+  } else if (state.route === "rest") {
+    document.querySelector("#rest-clock").textContent = elapsedLabel(seconds);
+  }
+  if (seconds > 0) return;
+  state.deadline = null;
+  clearInterval(clockTimer);
+  switch (state.route) {
+    case "lift": go("hint"); break;
+    case "hint": go("signal"); break;
+    case "signal": if (!state.settings.pause) go("penalty"); break;
+    case "rest": finishRest(); break;
+  }
+}
+
+function openDialog(title, content) {
+  dialog.innerHTML = `<div class="dialog-content stack"><h2 id="dialog-title">${title}</h2>${content}</div>`;
+  if (dialog.open) dialog.querySelector("button")?.focus();
+  else dialog.showModal();
+}
+
+function closeDialog() {
+  clearTimeout(braceletSearchTimer);
+  dialog.close();
+}
+
+function showBraceletCandidates() {
+  openDialog("電気腕輪を選択", `<ul class="list"><li class="list-row">
+    <div class="list-name">${chip("bluetooth")}<strong>${DATA.braceletName}</strong></div>
+    ${button("選択", "bracelet-select", { variant: "tonal", aria: `${DATA.braceletName}を選択` })}
+  </li></ul><div class="button-row">${button("キャンセル", "close-dialog", { variant: "ghost" })}</div>`);
+}
+
+function searchForBracelet() {
+  openDialog("機器を検索中", `<p class="muted" role="status">近くの電気腕輪を探しています。</p>
+    <progress class="pairing-progress" aria-label="機器の検索状況"></progress>
+    <div class="button-row">${button("キャンセル", "close-dialog", { variant: "ghost" })}</div>`);
+  braceletSearchTimer = setTimeout(showBraceletCandidates, 900);
+}
+
+function setBraceletPaired(paired) {
+  state.braceletPaired = paired;
+  closeDialog();
+  render();
+  const action = paired ? "bracelet-unpair" : "bracelet-pairing";
+  app.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+}
+
+dialog.addEventListener("cancel", () => clearTimeout(braceletSearchTimer));
+
+function renderAndRefocus(control) {
+  const action = control.dataset.action;
+  const value = control.dataset.value;
+  render();
+  const valueSelector = value === undefined ? "" : `[data-value="${CSS.escape(value)}"]`;
+  app.querySelector(`[data-action="${action}"]${valueSelector}`)?.focus({ preventScroll: true });
+}
+
+function setPenaltyEnabled(key, enabled) {
+  state.settings[key] = enabled;
+  document.querySelector(`#${key}-options`).hidden = !enabled;
+  if (state.setupComplete) saveSetup();
+}
+
+document.addEventListener("click", event => {
+  const control = event.target.closest("[data-action]");
+  if (!control) return;
+  const { action, value } = control.dataset;
+  switch (action) {
+    case "go": go(value); break;
+    case "theme":
+      state.theme = state.theme === "light" ? "dark" : "light";
+      renderAndRefocus(control);
+      break;
+    case "task-start":
+      state.taskId = value;
+      state.duration = activeTask().minutes;
+      go("start");
+      break;
+    case "duration":
+      state.duration = Number(value);
+      renderAndRefocus(control);
+      break;
+    case "rest-choice":
+      state.restMinutes = 5;
+      state.restReturn = null;
+      go("rest-choice");
+      break;
+    case "rest-duration":
+      state.restMinutes = Number(value);
+      renderAndRefocus(control);
+      break;
+    case "finish-rest": finishRest(); break;
+    case "signal-rest":
+      state.restMinutes = 5;
+      state.restReturn = "signal";
+      go("rest");
+      break;
+    case "return": returnToFocus(value); break;
+    case "debug-go": go(value === "expired" ? "hint" : value); break;
+    case "add-task":
+      openDialog("タスクを追加", `<div class="list-name">${icon(DATA.sampleTask.icon)}<div><h3>${DATA.sampleTask.name}</h3><p class="small muted">${DATA.sampleTask.detail}</p></div></div>
+        <div class="button-row">${button("キャンセル", "close-dialog")}${button("追加", "confirm-task", { variant: "primary" })}</div>`);
+      break;
+    case "confirm-task":
+      state.tasks.push(DATA.sampleTask);
+      dialog.close();
+      render();
+      app.querySelector(".task-row:last-child button")?.focus();
+      break;
+    case "finish-setup":
+      state.setupComplete = true;
+      saveSetup();
+      go("home");
+      break;
+    case "pavlok-confirm":
+      setPenaltyEnabled("pavlok", true);
+      dialog.close();
+      document.querySelector('[data-setting="pavlok"]').checked = true;
+      break;
+    case "bracelet-pairing":
+      openDialog("電気腕輪をペアリング", `<p class="muted">電気腕輪をペアリングモードにして、スマホの近くに置いてください。</p>
+        <div class="button-row">${button("キャンセル", "close-dialog", { variant: "ghost" })}${button("検索する", "bracelet-search", { variant: "primary" })}</div>`);
+      break;
+    case "bracelet-search": searchForBracelet(); break;
+    case "bracelet-candidates": showBraceletCandidates(); break;
+    case "bracelet-select":
+      openDialog("ペアリングの確認", `<p class="muted">「${DATA.braceletName}」をこのアプリに登録しますか？</p>
+        <div class="button-row">${button("戻る", "bracelet-candidates", { variant: "ghost" })}${button("ペアリング", "bracelet-confirm", { variant: "primary" })}</div>`);
+      break;
+    case "bracelet-confirm": setBraceletPaired(true); break;
+    case "bracelet-unpair":
+      openDialog("電気腕輪の登録を解除", `<p class="muted">「${DATA.braceletName}」を再び使うには、ペアリングが必要です。</p>
+        <div class="button-row">${button("キャンセル", "close-dialog", { variant: "ghost" })}${button("解除する", "bracelet-remove", { variant: "primary" })}</div>`);
+      break;
+    case "bracelet-remove": setBraceletPaired(false); break;
+    case "close-dialog": closeDialog(); break;
+  }
+});
+
+document.addEventListener("change", event => {
+  const field = event.target;
+  if (field.id === "task-choice") {
+    state.taskId = field.value;
+    return;
+  }
+  const key = field.dataset.setting;
+  if (!key) return;
+  if (key === "pavlok" && field.checked) {
+    field.checked = false;
+    openDialog("電気刺激の注意事項", `<p class="muted">利用前に、電気腕輪の取扱説明書と安全上の注意を確認し、指示に従ってください。電気刺激は、ご自身の判断と責任で利用してください。</p>
+      <div class="button-row">${button("キャンセル", "close-dialog")}${button("同意してオンにする", "pavlok-confirm", { variant: "primary" })}</div>`);
+  } else if (key === "pause") {
+    state.settings.pause = field.checked;
+  } else if (field.type === "checkbox") {
+    setPenaltyEnabled(key, field.checked);
+  } else if (key === "grace") {
+    state.settings.grace = Number(field.value);
+  } else {
+    state.settings[key] = field.type === "range" ? Number(field.value) : field.value;
+    if (state.setupComplete) saveSetup();
+  }
+});
+
+document.addEventListener("input", event => {
+  const field = event.target;
+  if (field.id === "score") {
+    state.score = Number(field.value);
+    document.querySelector("#score-output").value = state.score.toFixed(2);
+  } else if (field.type === "range" && field.dataset.setting) {
+    document.querySelector(`#${field.id}-output`).value = `${field.value}%`;
+  }
+});
+
+window.addEventListener("hashchange", syncRoute);
+window.addEventListener("resize", () => {
+  if (state.route === "report") drawChart();
+});
+syncRoute();
+</script>
+</body>
+</html>
