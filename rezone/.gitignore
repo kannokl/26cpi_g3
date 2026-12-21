@@ -42,3 +42,5 @@ yarn-error.*
 
 # local env (Firebase keys)
 .env
+/functions/node_modules/
+*-debug.log

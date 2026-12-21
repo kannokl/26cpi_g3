@@ -25,7 +25,8 @@
     "plugins": [
       "expo-router",
       "expo-audio",
-      "expo-asset"
+      "expo-asset",
+      ["expo-image-picker", { "photosPermission": "プロフィールアイコンに使う写真を選択します。", "cameraPermission": false, "microphonePermission": false }]
     ],
     "experiments": {
       "typedRoutes": false

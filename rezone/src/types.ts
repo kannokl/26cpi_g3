@@ -32,6 +32,7 @@ export interface FocusSessionRecord {
   endedAt: number; // epoch ms
   plannedMinutes: number;
   focusedSeconds: number; // 伏せていて計測された秒数
+  pausedSeconds?: number; // 累計中断秒数。旧記録は未計測のため undefined
   interruptions: number; // 持ち上げ・アプリ離脱の回数
   endReason: EndReason;
   /** 途中終了（manual）のときに書いた日報。それ以外の終わり方では無い */
@@ -45,7 +46,15 @@ export interface MemberStat {
   todayFocusMinutes: number;
   todaySessions: number;
   isMe: boolean;
+  avatar: Avatar;
+  weeklyPoints: number;
+  weeklyFocusSeconds: number;
+  weeklyEmergencyStops: number;
+  weeklySessions: number;
+  bonusPoints: number;
 }
+
+export type Avatar = { kind: 'preset'; value: string } | { kind: 'photo'; value: string };
 
 export interface GroupInfo {
   id: string; // 招待コードを兼ねる

@@ -24,6 +24,7 @@ import { formatClock } from '@/logic/date';
 import { remainingSeconds } from '@/logic/focusMachine';
 import { useSettings } from '@/services/ServicesProvider';
 import type { EndReason, ExitReport } from '@/types';
+import { Avatar } from '@/components/Avatar';
 
 const REASON_TEXT: Record<EndReason, string> = {
   completed: '達成しました',
@@ -51,6 +52,7 @@ export default function FocusScreen() {
   if (state.phase === 'finished') {
     return (
       <SafeAreaView style={styles.root}>
+        <View style={{ alignSelf: 'flex-end' }}><Avatar avatar={settings.avatar} size={36} /></View>
         <View style={styles.center}>
           <Text style={styles.heading}>{REASON_TEXT[state.endReason ?? 'manual']}</Text>
           <Text style={styles.clock}>{formatClock(state.focusedSeconds)}</Text>
@@ -91,6 +93,7 @@ export default function FocusScreen() {
       <SafeAreaView
         style={[styles.root, state.phase === 'paused' && { backgroundColor: overLimit ? '#141A3A' : '#3A1F24' }]}
       >
+        <View style={{ alignSelf: 'flex-end' }}><Avatar avatar={settings.avatar} size={36} /></View>
         <View style={styles.center}>
           <Text style={styles.heading}>{message}</Text>
           <Text style={styles.clock}>{formatClock(remainingSeconds(state))}</Text>

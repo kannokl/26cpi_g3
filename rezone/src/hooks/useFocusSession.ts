@@ -93,6 +93,7 @@ export function useFocusSession(minutes: number) {
       endedAt: state.endedAt ?? Date.now(),
       plannedMinutes: minutes,
       focusedSeconds: state.focusedSeconds,
+      pausedSeconds: state.pausedSeconds,
       interruptions: state.interruptions,
       endReason: state.endReason ?? 'manual',
       ...(reportRef.current ? { report: reportRef.current } : {}),

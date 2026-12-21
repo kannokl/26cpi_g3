@@ -9,6 +9,8 @@
     "expo-audio": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-haptics": "~58.0.8",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.0",
@@ -21,7 +23,10 @@
     "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -29,7 +34,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "node --test tests/logic.test.cjs functions/rewards.test.js",
+    "test:rules": "node --test tests/firestore.rules.test.cjs"
   },
   "private": true
 }

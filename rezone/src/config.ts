@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 // 閾値や時間はここにまとめる（ハードコードしない）。
 export const CONFIG = {
+  points: { focusPerMinute: 1, pausePenaltyPerMinute: 2, weeklyWinnerBonus: 100 },
   faceDown: {
     /** センサーの更新間隔 [ms] */
     sampleMs: 100,

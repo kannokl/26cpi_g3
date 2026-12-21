@@ -5,12 +5,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import * as FirebaseAuth from 'firebase/auth';
 import { getAuth, initializeAuth, type Auth, type Persistence } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 
 // getReactNativePersistence は React Native 用ビルドにだけあり、型定義には含まれていないため取り出し方を工夫する
 const getReactNativePersistence = (
   FirebaseAuth as unknown as { getReactNativePersistence?: (storage: unknown) => Persistence }
 ).getReactNativePersistence;
-import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? '',

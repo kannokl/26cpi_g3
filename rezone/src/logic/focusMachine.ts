@@ -7,6 +7,7 @@ export interface FocusState {
   phase: FocusPhase;
   plannedSeconds: number;
   focusedSeconds: number; // running の間だけ増える
+  pausedSeconds: number; // 完了した中断の累計（現在の中断は pausedAt から計算）
   interruptions: number;
   startedAt: number | null;
   endedAt: number | null;
@@ -27,6 +28,7 @@ export const initialFocusState: FocusState = {
   phase: 'idle',
   plannedSeconds: 0,
   focusedSeconds: 0,
+  pausedSeconds: 0,
   interruptions: 0,
   startedAt: null,
   endedAt: null,
@@ -43,7 +45,7 @@ function accumulate(s: FocusState, now: number): FocusState {
 }
 
 function finish(s: FocusState, reason: EndReason, now: number): FocusState {
-  return { ...s, phase: 'finished', endReason: reason, endedAt: now, lastTick: null, pausedAt: null };
+  return { ...s, pausedSeconds: s.pausedSeconds + pausedSeconds(s, now), phase: 'finished', endReason: reason, endedAt: now, lastTick: null, pausedAt: null };
 }
 
 export function focusReducer(state: FocusState, ev: FocusEvent): FocusState {
@@ -60,7 +62,7 @@ export function focusReducer(state: FocusState, ev: FocusEvent): FocusState {
 
     case 'FACE_DOWN':
       if (state.phase === 'waiting' || state.phase === 'paused') {
-        return { ...state, phase: 'running', lastTick: ev.now, pausedAt: null };
+        return { ...state, pausedSeconds: state.pausedSeconds + pausedSeconds(state, ev.now), phase: 'running', lastTick: ev.now, pausedAt: null };
       }
       return state;
 

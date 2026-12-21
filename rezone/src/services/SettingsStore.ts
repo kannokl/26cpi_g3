@@ -2,12 +2,14 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CONFIG } from '@/config';
-import type { GroupInfo, PenaltyKind } from '@/types';
+import type { Avatar, GroupInfo, PenaltyKind } from '@/types';
+import { validAvatar } from '@/logic/avatar';
 
 const KEY = 'rezone.settings.v1';
 
 export interface Settings {
   displayName: string;
+  avatar: Avatar;
   group: GroupInfo | null;
   /** 伏せたときの z の符号（+1 / -1） */
   zSign: 1 | -1;
@@ -19,6 +21,7 @@ export interface Settings {
 
 const defaults: Settings = {
   displayName: '',
+  avatar: { kind: 'preset', value: 'leaf' },
   group: null,
   zSign: CONFIG.faceDown.defaultZSign as 1 | -1,
   autoStartOnFaceDown: true,
@@ -35,7 +38,7 @@ export class SettingsStore {
       if (raw) {
         const saved = JSON.parse(raw) as Partial<Settings>;
         // 後から増えた項目（penalties の中身など）は既定値で補う
-        this.value = { ...defaults, ...saved, penalties: { ...defaults.penalties, ...saved.penalties } };
+        this.value = { ...defaults, ...saved, avatar: validAvatar(saved.avatar), penalties: { ...defaults.penalties, ...saved.penalties } };
       }
     } catch (e) {
       console.warn('[Settings] load failed', e);

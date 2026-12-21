@@ -8,6 +8,10 @@ import { useAccelerometerValues } from '@/hooks/useFaceDown';
 import { MockBraceletService } from '@/services/mock/MockBraceletService';
 import { useServices, useSettings } from '@/services/ServicesProvider';
 import type { PenaltyKind } from '@/types';
+import { Avatar } from '@/components/Avatar';
+import { PRESET_AVATARS } from '@/logic/avatar';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 // 罰の選択肢。すべてスマホ本体での出力（非通電）
 const PENALTY_OPTIONS: { kind: PenaltyKind; title: string; desc: string }[] = [
@@ -21,6 +25,22 @@ export default function SettingsScreen() {
   const [settings, update] = useSettings();
   const [name, setName] = useState(settings.displayName);
   const [showSensor, setShowSensor] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const pickAvatar = async () => {
+    setPicking(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 });
+      if (result.canceled) return;
+      const context = ImageManipulator.manipulate(result.assets[0].uri);
+      context.resize({ width: 128 });
+      const rendered = await context.renderAsync();
+      const image = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.65, base64: true });
+      const value = `data:image/jpeg;base64,${image.base64 ?? ''}`;
+      if (!image.base64 || value.length > 60000) throw new Error('画像を小さくできませんでした。別の画像を選んでください。');
+      await update({ avatar: { kind: 'photo', value } });
+    } catch (e) { Alert.alert('アイコンを変更できませんでした', e instanceof Error ? e.message : String(e)); }
+    finally { setPicking(false); }
+  };
   const v = useAccelerometerValues(showSensor);
   const zSigned = v.z * settings.zSign;
   const judged =
@@ -29,6 +49,20 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Title>設定</Title>
+      <Card>
+        <Label>プロフィールアイコン</Label>
+        <Avatar avatar={settings.avatar} size={64} />
+        <Text style={styles.sub}>選んだアイコンはグループのメンバーに表示されます。</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {PRESET_AVATARS.map(p => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.label}
+            accessibilityState={{ selected: settings.avatar.kind === 'preset' && settings.avatar.value === p.id }}
+            style={{ padding: 4, borderRadius: 28, borderWidth: 2, borderColor: settings.avatar.kind === 'preset' && settings.avatar.value === p.id ? colors.primary : 'transparent' }}
+            onPress={() => update({ avatar: { kind: 'preset', value: p.id } })}>
+            <Avatar avatar={{ kind: 'preset', value: p.id }} />
+          </Pressable>)}
+        </View>
+        <Button title={picking ? '読み込み中…' : '写真フォルダから選ぶ'} variant="outline" disabled={picking} onPress={pickAvatar} />
+      </Card>
 
       <Card>
         <Label>表示名</Label>

@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ProfileHeader } from './ProfileHeader';
 
 export const colors = {
   bg: '#F5F7FA',
@@ -30,7 +31,7 @@ export const colors = {
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      {scroll ? <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView> : children}
+      {scroll ? <ScrollView contentContainerStyle={styles.content}><ProfileHeader />{children}</ScrollView> : <><ProfileHeader />{children}</>}
     </SafeAreaView>
   );
 }

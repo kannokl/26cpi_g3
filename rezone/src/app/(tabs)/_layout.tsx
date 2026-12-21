@@ -3,7 +3,7 @@ import { Text, type ColorValue } from 'react-native';
 import { colors } from '@/components/ui';
 
 function icon(char: string) {
-  return ({ color }: { color: ColorValue }) => <Text style={{ fontSize: 20, color }}>{char}</Text>;
+  return function TabIcon({ color }: { color: ColorValue }) { return <Text style={{ fontSize: 20, color }}>{char}</Text>; };
 }
 
 export default function TabsLayout() {
