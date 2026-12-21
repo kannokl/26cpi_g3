@@ -1,7 +1,16 @@
 // 画面で共通に使う部品と色。見た目の調整はまずここを変える。
 
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const colors = {
@@ -66,6 +75,11 @@ export function Button({
   );
 }
 
+/** 1 行の入力欄（見た目だけをそろえる。値の検証は呼び出し側で行う） */
+export function TextField({ style, ...props }: TextInputProps) {
+  return <TextInput placeholderTextColor={colors.sub} {...props} style={[styles.input, style]} />;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, gap: 16 },
@@ -81,4 +95,14 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: colors.sub },
   button: { borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.card,
+  },
 });

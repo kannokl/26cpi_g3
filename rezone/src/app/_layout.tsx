@@ -20,6 +20,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           {/* フォーカス画面は全画面で開き、スワイプで閉じられないようにする */}
           <Stack.Screen name="focus" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          {/* 日報の一覧（履歴タブから開く） */}
+          <Stack.Screen name="reports" />
         </Stack>
       </ServicesProvider>
     </SafeAreaProvider>

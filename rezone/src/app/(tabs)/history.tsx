@@ -1,5 +1,6 @@
-// 履歴画面：フォーカスの記録一覧と CSV 書き出し（検証の集計用）。
+// 履歴画面：フォーカスの記録一覧と CSV 書き出し（検証の集計用）。日報だけの一覧（/reports）へも移れる。
 
+import { router } from 'expo-router';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Label, Screen, Title, colors } from '@/components/ui';
 import { formatClock, formatDateTime } from '@/logic/date';
@@ -16,10 +17,17 @@ const REASON: Record<EndReason, string> = {
 export default function HistoryScreen() {
   const { logs } = useServices();
   const sessions = useSessions();
+  const hasReports = sessions.some((s) => s.report);
 
   return (
     <Screen>
       <Title>履歴</Title>
+      <Button
+        title="日報の一覧を見る"
+        variant="outline"
+        disabled={!hasReports}
+        onPress={() => router.push('/reports')}
+      />
       <Button
         title="CSV を共有する"
         variant="outline"
