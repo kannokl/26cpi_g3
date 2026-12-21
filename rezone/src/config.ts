@@ -1,0 +1,39 @@
+import { Platform } from 'react-native';
+
+// 閾値や時間はここにまとめる（ハードコードしない）。
+export const CONFIG = {
+  faceDown: {
+    /** センサーの更新間隔 [ms] */
+    sampleMs: 100,
+    /** 伏せと判定する値（z を「伏せ方向が正」にそろえた後, 単位 g） */
+    downThreshold: 0.85,
+    /** 表向きと判定する値。down と up の間では状態を変えない（ヒステリシス） */
+    upThreshold: 0.3,
+    /** この時間続いたら状態を確定する [ms] */
+    holdMs: 1500,
+    /**
+     * 伏せたときの z の符号。
+     * iOS は伏せると z ≒ +1、Android は z ≒ -1 になる想定。
+     * 実機で違ったら「設定 > センサー確認」で反転できる。
+     */
+    defaultZSign: Platform.OS === 'ios' ? 1 : -1,
+  },
+  focus: {
+    /** ホーム画面に出す時間の候補 [分]（1 分は動作確認用） */
+    presets: [1, 25, 50],
+    /** 途中終了するときの日報：「今回やったこと」「次回やること」それぞれの最低文字数（空白は数えない）。合計で 30 秒ほどかかる量 */
+    exitReportMinChars: 20,
+    /** ホーム画面を開いたまま伏せたときに自動で始めるフォーカスの長さ [分] */
+    autoStartMinutes: 25,
+    /** 中断がこの秒数を超えたら罰（画面演出・振動・音）を始める [秒]（実験用に 10 秒） */
+    shockEffectAfterSec: 10,
+    /** 罰の振動を繰り返す間隔 [ms] */
+    penaltyVibrationIntervalMs: 1200,
+    /** 罰の音量（0〜1） */
+    penaltySoundVolume: 0.6,
+  },
+  group: {
+    /** グループに自分の値を送る間隔 [ms] */
+    reportIntervalMs: 60_000,
+  },
+} as const;
