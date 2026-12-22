@@ -28,7 +28,6 @@ export default function HomeScreen() {
   const isFocused = useIsFocused();
   useFaceDown({
     enabled: isFocused && settings.autoStartOnFaceDown,
-    zSign: settings.zSign,
     initial: 'faceDown',
     onChange: (o) => {
       if (o === 'faceDown') {

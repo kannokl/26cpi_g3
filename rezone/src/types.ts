@@ -32,7 +32,8 @@ export interface FocusSessionRecord {
   endedAt: number; // epoch ms
   plannedMinutes: number;
   focusedSeconds: number; // 伏せていて計測された秒数
-  pausedSeconds?: number; // 累計中断秒数。旧記録は未計測のため undefined
+  /** 中断していた秒数の合計（ポイント計算の元）。この項目を足す前の古い記録には無いので 0 として扱う */
+  pausedSeconds?: number;
   interruptions: number; // 持ち上げ・アプリ離脱の回数
   endReason: EndReason;
   /** 途中終了（manual）のときに書いた日報。それ以外の終わり方では無い */

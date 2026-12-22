@@ -1,10 +1,11 @@
-// 設定画面：表示名、センサー確認（伏せ判定の向き）、腕輪モックのテスト、データ消去。
+// 設定画面：表示名、罰の選択、伏せの設定（やり直し・センサー確認）、腕輪モックのテスト、データ消去。
 
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Label, Screen, Title, colors } from '@/components/ui';
 import { CONFIG } from '@/config';
-import { useAccelerometerValues } from '@/hooks/useFaceDown';
+import { useAccelerometerValues, useFaceDownParams } from '@/hooks/useFaceDown';
 import { MockBraceletService } from '@/services/mock/MockBraceletService';
 import { useServices, useSettings } from '@/services/ServicesProvider';
 import type { PenaltyKind } from '@/types';
@@ -13,9 +14,9 @@ import { PRESET_AVATARS } from '@/logic/avatar';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-// 罰の選択肢。すべてスマホ本体での出力（非通電）
+// 罰の選択肢。すべてスマホ本体での出力（非通電）。
+// 画面演出（shockVisual）は常に出すので選択肢に入れない
 const PENALTY_OPTIONS: { kind: PenaltyKind; title: string; desc: string }[] = [
-  { kind: 'shockVisual', title: '電撃の演出（画面）', desc: '稲妻と画面のフラッシュ・揺れを表示' },
   { kind: 'vibration', title: '振動', desc: 'スマホをくり返し振動させる' },
   { kind: 'sound', title: '音', desc: 'ブザー音を鳴らす（マナーモードでも鳴ります）' },
 ];
@@ -42,9 +43,10 @@ export default function SettingsScreen() {
     finally { setPicking(false); }
   };
   const v = useAccelerometerValues(showSensor);
-  const zSigned = v.z * settings.zSign;
-  const judged =
-    zSigned > CONFIG.faceDown.downThreshold ? '伏せ' : zSigned < CONFIG.faceDown.upThreshold ? '表向き' : '中間';
+  const fd = useFaceDownParams();
+  const zSigned = v.z * fd.zSign;
+  const judged = zSigned > fd.downThreshold ? '伏せ' : zSigned < fd.upThreshold ? '表向き' : '中間';
+  const limitMin = Math.round(CONFIG.focus.pauseLimitSec / 60);
 
   return (
     <Screen>
@@ -87,8 +89,9 @@ export default function SettingsScreen() {
       <Card>
         <Label>中断が長引いたときの罰</Label>
         <Text style={styles.sub}>
-          中断が {CONFIG.focus.shockEffectAfterSec} 秒を超えると、選んだ罰が始まります（複数選択可）。もう一度伏せると止まります。
+          1 回のフォーカスで中断の合計が {limitMin} 分を超えると、中断している間は画面に電撃の演出（稲妻・フラッシュ）が出て、下で選んだ罰も始まります（複数選択可）。もう一度伏せると止まります。
         </Text>
+        <Text style={styles.sub}>画面の演出は常に表示されます。</Text>
         {PENALTY_OPTIONS.map((o) => {
           const on = settings.penalties[o.kind];
           return (
@@ -112,10 +115,17 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <Label>センサー確認（伏せ判定の向き）</Label>
+        <Label>伏せの設定</Label>
         <Text style={styles.sub}>
-          スマホを伏せたときに「伏せ」と出ればOK。逆になる場合は「向きを反転」を押してください。
+          {fd.calibrated
+            ? `設定済み（伏せたときの z = ${settings.calibratedZ?.toFixed(2)}）`
+            : '未設定（端末ごとの既定値で判定しています）'}
         </Text>
+        <Text style={styles.sub}>
+          伏せているのに「中断中」になるなど判定がおかしいときは、いつもの机でやり直してください。
+        </Text>
+        <Button title="伏せの設定をやり直す" onPress={() => router.push('/calibrate')} />
+        <Text style={styles.sub}>センサーの値を見て、伏せたときに「伏せ」と出るかを確認できます。</Text>
         <Button
           title={showSensor ? 'センサー表示を止める' : 'センサーの値を表示'}
           variant="outline"
@@ -129,10 +139,11 @@ export default function SettingsScreen() {
             <Text style={styles.mono}>
               補正後 z {zSigned.toFixed(2)} → 判定：{judged}
             </Text>
+            <Text style={styles.mono}>
+              しきい値 伏せ &gt; {fd.downThreshold.toFixed(2)} ／ 表向き &lt; {fd.upThreshold.toFixed(2)}
+            </Text>
           </View>
         )}
-        <Text style={styles.sub}>現在の向き設定：{settings.zSign === 1 ? '+1' : '-1'}</Text>
-        <Button title="向きを反転" variant="outline" onPress={() => update({ zSign: settings.zSign === 1 ? -1 : 1 })} />
       </Card>
 
       {bracelet instanceof MockBraceletService && (

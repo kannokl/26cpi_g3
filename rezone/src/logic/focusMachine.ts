@@ -7,7 +7,8 @@ export interface FocusState {
   phase: FocusPhase;
   plannedSeconds: number;
   focusedSeconds: number; // running の間だけ増える
-  pausedSeconds: number; // 完了した中断の累計（現在の中断は pausedAt から計算）
+  /** 終わった中断の合計秒数（今続いている中断は含まない。合計は totalPausedSeconds() で出す） */
+  pausedSeconds: number;
   interruptions: number;
   startedAt: number | null;
   endedAt: number | null;
@@ -44,8 +45,16 @@ function accumulate(s: FocusState, now: number): FocusState {
   return { ...s, focusedSeconds: s.focusedSeconds + add, lastTick: now };
 }
 
+/** paused 中なら、今の中断の長さを pausedSeconds に足し込む */
+function closePause(s: FocusState, now: number): FocusState {
+  if (s.phase !== 'paused' || s.pausedAt === null) return s;
+  const add = Math.max(0, (now - s.pausedAt) / 1000);
+  return { ...s, pausedSeconds: s.pausedSeconds + add, pausedAt: null };
+}
+
 function finish(s: FocusState, reason: EndReason, now: number): FocusState {
-  return { ...s, pausedSeconds: s.pausedSeconds + pausedSeconds(s, now), phase: 'finished', endReason: reason, endedAt: now, lastTick: null, pausedAt: null };
+  const closed = closePause(s, now);
+  return { ...closed, phase: 'finished', endReason: reason, endedAt: now, lastTick: null, pausedAt: null };
 }
 
 export function focusReducer(state: FocusState, ev: FocusEvent): FocusState {
@@ -62,7 +71,7 @@ export function focusReducer(state: FocusState, ev: FocusEvent): FocusState {
 
     case 'FACE_DOWN':
       if (state.phase === 'waiting' || state.phase === 'paused') {
-        return { ...state, pausedSeconds: state.pausedSeconds + pausedSeconds(state, ev.now), phase: 'running', lastTick: ev.now, pausedAt: null };
+        return { ...closePause(state, ev.now), phase: 'running', lastTick: ev.now, pausedAt: null };
       }
       return state;
 
@@ -96,7 +105,17 @@ export function remainingSeconds(s: FocusState): number {
 }
 
 /** 今の中断が続いている秒数（paused 以外は 0） */
-export function pausedSeconds(s: FocusState, now: number): number {
+export function currentPauseSeconds(s: FocusState, now: number): number {
   if (s.phase !== 'paused' || s.pausedAt === null) return 0;
   return Math.max(0, (now - s.pausedAt) / 1000);
+}
+
+/** このフォーカスで中断した合計秒数（今続いている中断も含む） */
+export function totalPausedSeconds(s: FocusState, now: number): number {
+  return s.pausedSeconds + currentPauseSeconds(s, now);
+}
+
+/** 中断できる残り秒数（合計の上限 limitSec から引く。0 未満にはしない） */
+export function pauseAllowanceLeft(s: FocusState, now: number, limitSec: number): number {
+  return Math.max(0, limitSec - totalPausedSeconds(s, now));
 }

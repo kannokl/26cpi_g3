@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { AppState } from 'react-native';
 import { focusReducer, initialFocusState } from '@/logic/focusMachine';
-import { useServices, useSettings } from '@/services/ServicesProvider';
+import { useServices } from '@/services/ServicesProvider';
 import type { EndReason, ExitReport } from '@/types';
 import { useFaceDown } from './useFaceDown';
 
@@ -14,7 +14,6 @@ const KEEP_AWAKE_TAG = 'rezone-focus';
 
 export function useFocusSession(minutes: number) {
   const { bracelet, logs } = useServices();
-  const [settings] = useSettings();
   const [state, dispatch] = useReducer(focusReducer, initialFocusState);
   const savedRef = useRef(false);
   const reportRef = useRef<ExitReport | undefined>(undefined);
@@ -28,10 +27,9 @@ export function useFocusSession(minutes: number) {
     dispatch({ type: 'START', minutes, now: Date.now() });
   }, [minutes]);
 
-  // 伏せ検知
+  // 伏せ検知（符号・しきい値は伏せの設定から useFaceDown が決める）
   useFaceDown({
     enabled: active,
-    zSign: settings.zSign,
     onChange: (o) => dispatch({ type: o === 'faceDown' ? 'FACE_DOWN' : 'FACE_UP', now: Date.now() }),
   });
 

@@ -36,7 +36,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --test tests/logic.test.cjs functions/rewards.test.js",
+    "test": "node --test tests/logic.test.cjs tests/faceDownHook.test.cjs functions/rewards.test.js",
     "test:rules": "node --test tests/firestore.rules.test.cjs"
   },
   "private": true

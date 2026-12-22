@@ -1,5 +1,7 @@
 // フォーカス画面：伏せ検知で計測し、持ち上げたら中断。
-// 終了は「日報を書いて終了」・緊急終了・時間到達。中断が長引くと罰（画面演出・振動・音、設定で選択）。
+// 終了は「日報を書いて終了」・緊急終了・時間到達。
+// 中断は 1 回のフォーカスで合計 CONFIG.focus.pauseLimitSec（5 分）まで。残りをカウントダウン表示し、
+// 使い切ると中断中は罰（画面演出は常に、振動・音は設定で選択）。
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -46,7 +48,10 @@ export default function FocusScreen() {
   const [writingReport, setWritingReport] = useState(false);
 
   // 日報を書いている間は罰を出さない（書き終えるのに 30 秒ほどかかるため）
-  const { pausedSec, overLimit, penaltyActive } = usePauseAlert(state, { suppressed: writingReport });
+  const { pausedSec, totalSec, leftSec, limitSec, overLimit, penaltyActive } = usePauseAlert(state, {
+    suppressed: writingReport,
+  });
+  const limitMin = Math.round(limitSec / 60);
   usePenalty(penaltyActive, settings.penalties);
 
   if (state.phase === 'finished') {
@@ -56,7 +61,9 @@ export default function FocusScreen() {
         <View style={styles.center}>
           <Text style={styles.heading}>{REASON_TEXT[state.endReason ?? 'manual']}</Text>
           <Text style={styles.clock}>{formatClock(state.focusedSeconds)}</Text>
-          <Text style={styles.note}>フォーカスした時間 ／ 中断 {state.interruptions} 回</Text>
+          <Text style={styles.note}>
+            フォーカスした時間 ／ 中断 {state.interruptions} 回（合計 {formatClock(state.pausedSeconds)}）
+          </Text>
         </View>
         <Pressable style={styles.primaryBtn} onPress={() => router.back()}>
           <Text style={styles.primaryBtnText}>ホームへ戻る</Text>
@@ -83,10 +90,11 @@ export default function FocusScreen() {
       : state.phase === 'running'
         ? 'フォーカス中'
         : overLimit
-          ? `中断が ${CONFIG.focus.shockEffectAfterSec} 秒を超えました！\nすぐに伏せて再開しましょう`
+          ? `中断の合計が ${limitMin} 分を超えました！\nすぐに伏せて再開しましょう`
           : '中断中：もう一度伏せると再開します';
 
-  const showShock = penaltyActive && settings.penalties.shockVisual;
+  // 画面演出は常に出す（振動・音だけ設定で選ぶ）
+  const showShock = penaltyActive;
 
   return (
     <ShockEffect active={showShock}>
@@ -100,9 +108,27 @@ export default function FocusScreen() {
           <Text style={styles.note}>
             残り時間 ／ 予定 {minutes} 分 ／ 中断 {state.interruptions} 回
           </Text>
-          {state.phase === 'paused' && (
-            <Text style={[styles.note, overLimit && styles.pausedAlert]}>中断して {formatClock(pausedSec)}</Text>
+          {state.phase === 'waiting' && (
+            <Text style={styles.limitInfo}>
+              中断できるのは合計 {limitMin} 分まで{'\n'}超えると中断中にペナルティが始まります
+            </Text>
           )}
+          {state.phase === 'running' && (
+            <Text style={styles.note}>
+              {leftSec > 0 ? `中断できる残り ${formatClock(Math.ceil(leftSec))}` : `中断の上限 ${limitMin} 分を使い切りました`}
+            </Text>
+          )}
+          {state.phase === 'paused' &&
+            (overLimit ? (
+              <Text style={styles.pausedAlert}>
+                上限を {formatClock(totalSec - limitSec)} 超過（今回の中断 {formatClock(pausedSec)}）
+              </Text>
+            ) : (
+              <View style={styles.countdown} accessibilityLabel={`中断できる残り ${formatClock(Math.ceil(leftSec))}`}>
+                <Text style={styles.countdownLabel}>中断できる残り</Text>
+                <Text style={styles.countdownClock}>{formatClock(Math.ceil(leftSec))}</Text>
+              </View>
+            ))}
         </View>
 
         <View style={{ gap: 12 }}>
@@ -195,7 +221,11 @@ const styles = StyleSheet.create({
   heading: { color: colors.focusText, fontSize: 18, textAlign: 'center' },
   clock: { color: colors.focusText, fontSize: 72, fontWeight: '200', fontVariant: ['tabular-nums'] },
   note: { color: '#9AA6C0', fontSize: 14, textAlign: 'center' },
-  pausedAlert: { color: '#CFE4FF', fontSize: 18, fontWeight: '700' },
+  pausedAlert: { color: '#CFE4FF', fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  limitInfo: { color: colors.focusText, fontSize: 15, textAlign: 'center', lineHeight: 22 },
+  countdown: { alignItems: 'center', gap: 2 },
+  countdownLabel: { color: '#F2C9CF', fontSize: 14 },
+  countdownClock: { color: '#FFE3E7', fontSize: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
   endBtn: { borderWidth: 1.5, borderColor: '#5A6A90', borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   endBtnText: { color: colors.focusText, fontSize: 16 },
   emergency: { color: '#9AA6C0', textAlign: 'center', fontSize: 14, textDecorationLine: 'underline' },

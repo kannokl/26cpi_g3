@@ -13,11 +13,20 @@ export const CONFIG = {
     /** この時間続いたら状態を確定する [ms] */
     holdMs: 1500,
     /**
-     * 伏せたときの z の符号。
-     * iOS は伏せると z ≒ +1、Android は z ≒ -1 になる想定。
-     * 実機で違ったら「設定 > センサー確認」で反転できる。
+     * 伏せの設定（calibrate 画面）をする前に使う z の符号。
+     * iOS は伏せると z ≒ +1、Android は z ≒ -1 になる想定。設定後は実測した値から決める。
      */
     defaultZSign: Platform.OS === 'ios' ? 1 : -1,
+  },
+  calibration: {
+    /** 伏せの設定で「伏せている」とみなす |z| の下限 [g]。これより小さいと机が傾いているなどとして測り直す */
+    minAbsZ: 0.7,
+    /** 測定中の z のばらつき（最大−最小）がこれ以下なら「静止している」とみなす [g] */
+    maxSpread: 0.08,
+    /** 静止した伏せがこの時間続いたら測定を終える [ms] */
+    holdMs: 2000,
+    /** 伏せ判定のしきい値 = min(faceDown.downThreshold, 実測 |z| × この割合) */
+    downRatio: 0.85,
   },
   focus: {
     /** ホーム画面に出す時間の候補 [分]（1 分は動作確認用） */
@@ -30,8 +39,8 @@ export const CONFIG = {
     exitReportMinChars: 20,
     /** ホーム画面を開いたまま伏せたときに自動で始めるフォーカスの長さ [分] */
     autoStartMinutes: 25,
-    /** 中断がこの秒数を超えたら罰（画面演出・振動・音）を始める [秒]（実験用に 10 秒） */
-    shockEffectAfterSec: 10,
+    /** 1 回のフォーカスで中断してよい時間の合計 [秒]。伏せ直してもリセットしない。超えると中断中は罰（画面演出・振動・音） */
+    pauseLimitSec: 300,
     /** 罰の振動を繰り返す間隔 [ms] */
     penaltyVibrationIntervalMs: 1200,
     /** 罰の音量（0〜1） */

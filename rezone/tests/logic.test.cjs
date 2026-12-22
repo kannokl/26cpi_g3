@@ -19,6 +19,8 @@ function load(file) {
 const { sessionPoints, summarizeWeek } = load('logic/points');
 const { weekKey } = load('logic/week');
 const { focusReducer, initialFocusState } = load('logic/focusMachine');
+const { totalPausedSeconds, pauseAllowanceLeft } = load('logic/focusMachine');
+const { FaceDownCalibrator, faceDownParams, FaceDownDetector } = load('logic/faceDownDetector');
 const record = overrides => ({ id: '1', startedAt: 0, endedAt: Date.parse('2026-12-21T10:00:00+09:00'), plannedMinutes: 25, focusedSeconds: 1500, interruptions: 2, endReason: 'manual', ...overrides });
 test('中断59/60/119/120秒の境界、負の点、緊急停止、旧データ', () => {
   assert.equal(sessionPoints(record({ pausedSeconds: 59 })), 25);
@@ -76,4 +78,55 @@ test('モックは週次報酬とアイコンを再起動後も保持し、二�
     assert.equal(me.weeklyEmergencyStops, 2); assert.equal(me.avatar.value, 'cat');
     assert.equal(members.find(m => !m.isMe).bonusPoints, 0);
   } finally { Date.now = originalNow; }
+});
+test('統合：複数中断の5分カウントダウンとポイントが同じ累計を使う', () => {
+  let s = focusReducer(initialFocusState, { type: 'START', now: 0, minutes: 25 });
+  s = focusReducer(s, { type: 'FACE_DOWN', now: 1000 });
+  s = focusReducer(s, { type: 'FACE_UP', now: 61000 });
+  s = focusReducer(s, { type: 'FACE_DOWN', now: 181000 }); // 中断120秒
+  assert.equal(pauseAllowanceLeft(s, 181000, 300), 180);
+  s = focusReducer(s, { type: 'FACE_UP', now: 241000 });
+  assert.equal(totalPausedSeconds(s, 420000), 299);
+  assert.equal(pauseAllowanceLeft(s, 420000, 300), 1);
+  assert.equal(pauseAllowanceLeft(s, 421000, 300), 0);
+  s = focusReducer(s, { type: 'END', now: 422000, reason: 'manual' });
+  assert.equal(s.pausedSeconds, 301); assert.equal(sessionPoints(record(s)), -8);
+  assert.equal(totalPausedSeconds(s, 999999), 301);
+});
+test('伏せ設定：表向きの静止を保存せず、裏返して静止した値を採用', () => {
+  for (const sign of [-1, 1]) {
+    const c = new FaceDownCalibrator({ minAbsZ: 0.7, maxSpread: 0.08, holdMs: 2000, faceUpZ: sign });
+    assert.equal(c.update(sign, 0), null); assert.equal(c.update(sign, 5000), null);
+    assert.equal(c.progress(5000), 0);
+    assert.equal(c.update(-sign, 6000), null);
+    assert.equal(c.update(-sign, 8000), -sign);
+  }
+});
+test('伏せ設定：揺れ、立てた端末、不正値では測定を確定しない', () => {
+  const c = new FaceDownCalibrator({ minAbsZ: 0.7, maxSpread: 0.08, holdMs: 2000, faceUpZ: -1 });
+  c.update(1, 0); c.update(0.8, 1500);
+  assert.equal(c.update(0.8, 2500), null);
+  c.update(0.3, 3000); assert.equal(c.progress(4000), 0);
+  c.update(NaN, 5000); assert.equal(c.progress(6000), 0);
+});
+test('実測した符号・しきい値で1.5秒伏せると集中を開始する', () => {
+  for (const z of [-0.75, 1]) {
+    const p = faceDownParams(z, { downThreshold: 0.85, upThreshold: 0.3, defaultZSign: 1 }, 0.85);
+    assert.ok(p.downThreshold > p.upThreshold);
+    const d = new FaceDownDetector({ ...p, holdMs: 1500 });
+    assert.equal(d.update(z * p.zSign, 0), null);
+    assert.equal(d.update(z * p.zSign, 1500), 'faceDown');
+    assert.equal(d.update(-z * p.zSign, 1600), null);
+    assert.equal(d.update(-z * p.zSign, 3100), 'faceUp');
+  }
+});
+test('旧設定の移行でもアイコンと罰の設定を失わない', async () => {
+  const { SettingsStore } = load('services/SettingsStore');
+  memory.set('rezone.settings.v1', JSON.stringify({ displayName: 'test', avatar: { kind: 'preset', value: 'cat' }, penalties: { sound: true }, zSign: -1 }));
+  const settings = new SettingsStore(); await settings.load();
+  assert.equal(settings.get().calibratedZ, null); assert.equal(settings.get().avatar.value, 'cat');
+  await settings.update({ calibratedZ: 0.95 });
+  const reopened = new SettingsStore(); await reopened.load();
+  assert.equal(reopened.get().calibratedZ, 0.95); assert.equal(reopened.get().penalties.sound, true);
+  assert.equal(reopened.get().avatar.value, 'cat');
 });
