@@ -15,8 +15,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 // 罰の選択肢。すべてスマホ本体での出力（非通電）。
-// 画面演出（shockVisual）は常に出すので選択肢に入れない
+// 電撃の画面演出を先頭に表示し、それぞれ自由にオン・オフできる。
 const PENALTY_OPTIONS: { kind: PenaltyKind; title: string; desc: string }[] = [
+  { kind: 'shockVisual', title: '電撃の演出（画面）', desc: '稲妻と画面のフラッシュ・揺れを表示' },
   { kind: 'vibration', title: '振動', desc: 'スマホをくり返し振動させる' },
   { kind: 'sound', title: '音', desc: 'ブザー音を鳴らす（マナーモードでも鳴ります）' },
 ];
@@ -89,9 +90,9 @@ export default function SettingsScreen() {
       <Card>
         <Label>中断が長引いたときの罰</Label>
         <Text style={styles.sub}>
-          1 回のフォーカスで中断の合計が {limitMin} 分を超えると、中断している間は画面に電撃の演出（稲妻・フラッシュ）が出て、下で選んだ罰も始まります（複数選択可）。もう一度伏せると止まります。
+          1 回の中断が {limitMin} 分に達すると、中断している間は下で選んだ罰が始まります（複数選択可）。もう一度伏せると止まり、次の中断は再び {limitMin} 分から始まります。
         </Text>
-        <Text style={styles.sub}>画面の演出は常に表示されます。</Text>
+        <Text style={styles.sub}>電撃の演出（画面）は初期設定でオンです。不要な場合はオフにできます。</Text>
         {PENALTY_OPTIONS.map((o) => {
           const on = settings.penalties[o.kind];
           return (

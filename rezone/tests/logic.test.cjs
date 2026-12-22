@@ -79,19 +79,28 @@ test('モックは週次報酬とアイコンを再起動後も保持し、二�
     assert.equal(members.find(m => !m.isMe).bonusPoints, 0);
   } finally { Date.now = originalNow; }
 });
-test('統合：複数中断の5分カウントダウンとポイントが同じ累計を使う', () => {
+test('中断ごとに5分へリセットし、減点用の累計は維持する', () => {
   let s = focusReducer(initialFocusState, { type: 'START', now: 0, minutes: 25 });
   s = focusReducer(s, { type: 'FACE_DOWN', now: 1000 });
   s = focusReducer(s, { type: 'FACE_UP', now: 61000 });
   s = focusReducer(s, { type: 'FACE_DOWN', now: 181000 }); // 中断120秒
-  assert.equal(pauseAllowanceLeft(s, 181000, 300), 180);
+  assert.equal(pauseAllowanceLeft(s, 181000, 300), 300);
   s = focusReducer(s, { type: 'FACE_UP', now: 241000 });
   assert.equal(totalPausedSeconds(s, 420000), 299);
-  assert.equal(pauseAllowanceLeft(s, 420000, 300), 1);
-  assert.equal(pauseAllowanceLeft(s, 421000, 300), 0);
-  s = focusReducer(s, { type: 'END', now: 422000, reason: 'manual' });
-  assert.equal(s.pausedSeconds, 301); assert.equal(sessionPoints(record(s)), -8);
-  assert.equal(totalPausedSeconds(s, 999999), 301);
+  assert.equal(pauseAllowanceLeft(s, 420000, 300), 121);
+  assert.equal(pauseAllowanceLeft(s, 540000, 300), 1);
+  assert.equal(pauseAllowanceLeft(s, 541000, 300), 0);
+  s = focusReducer(s, { type: 'FACE_DOWN', now: 542000 });
+  assert.equal(s.pausedSeconds, 421);
+  assert.equal(pauseAllowanceLeft(s, 542000, 300), 300);
+  s = focusReducer(s, { type: 'FACE_UP', now: 543000 });
+  assert.equal(pauseAllowanceLeft(s, 543000, 300), 300);
+  // 重複した離脱通知でも同じ中断のタイマーはリセットしない。
+  s = focusReducer(s, { type: 'APP_BACKGROUND', now: 600000 });
+  assert.equal(pauseAllowanceLeft(s, 600000, 300), 243);
+  s = focusReducer(s, { type: 'END', now: 603000, reason: 'manual' });
+  assert.equal(s.pausedSeconds, 481); assert.equal(sessionPoints(record(s)), -14);
+  assert.equal(totalPausedSeconds(s, 999999), 481);
 });
 test('伏せ設定：表向きの静止を保存せず、裏返して静止した値を採用', () => {
   for (const sign of [-1, 1]) {
@@ -110,14 +119,26 @@ test('伏せ設定：揺れ、立てた端末、不正値では測定を確定�
   c.update(NaN, 5000); assert.equal(c.progress(6000), 0);
 });
 test('実測した符号・しきい値で1.5秒伏せると集中を開始する', () => {
-  for (const z of [-0.75, 1]) {
-    const p = faceDownParams(z, { downThreshold: 0.85, upThreshold: 0.3, defaultZSign: 1 }, 0.85);
+  for (const z of [-1, 1]) {
+    const p = faceDownParams(z, { downThreshold: 0.95, upThreshold: 0.3, defaultZSign: 1 });
     assert.ok(p.downThreshold > p.upThreshold);
     const d = new FaceDownDetector({ ...p, holdMs: 1500 });
     assert.equal(d.update(z * p.zSign, 0), null);
     assert.equal(d.update(z * p.zSign, 1500), 'faceDown');
     assert.equal(d.update(-z * p.zSign, 1600), null);
     assert.equal(d.update(-z * p.zSign, 3100), 'faceUp');
+  }
+});
+test('伏せ判定は較正値にかかわらず z > 0.95。0.95以下は開始しない', () => {
+  for (const calibratedZ of [null, -0.75, 0.8, -1, 1]) {
+    const p = faceDownParams(calibratedZ, { downThreshold: 0.95, upThreshold: 0.3, defaultZSign: 1 });
+    assert.equal(p.downThreshold, 0.95);
+    const d = new FaceDownDetector({ ...p, holdMs: 1500 });
+    for (const value of [0.9, 0.949, 0.95]) {
+      assert.equal(d.update(value, 0), null); assert.equal(d.update(value, 2000), null);
+    }
+    assert.equal(d.update(0.951, 3000), null);
+    assert.equal(d.update(0.951, 4500), 'faceDown');
   }
 });
 test('旧設定の移行でもアイコンと罰の設定を失わない', async () => {

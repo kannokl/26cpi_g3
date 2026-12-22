@@ -1,5 +1,5 @@
 // 伏せの設定画面：実際にスマホを伏せてもらい、そのときの z を測って保存する。
-// 保存した z から、伏せ判定の符号（zSign）としきい値を決める（useFaceDown / faceDownParams）。
+// 保存した z から伏せ判定の符号（zSign）を決める。しきい値は固定（useFaceDown / faceDownParams）。
 // 初回起動時に自動で開き（useCalibrationGate）、設定画面の「伏せの設定をやり直す」からも開ける。
 
 import * as Haptics from 'expo-haptics';

@@ -7,7 +7,7 @@ export const CONFIG = {
     /** センサーの更新間隔 [ms] */
     sampleMs: 100,
     /** 伏せと判定する値（z を「伏せ方向が正」にそろえた後, 単位 g） */
-    downThreshold: 0.85,
+    downThreshold: 0.95,
     /** 表向きと判定する値。down と up の間では状態を変えない（ヒステリシス） */
     upThreshold: 0.3,
     /** この時間続いたら状態を確定する [ms] */
@@ -25,8 +25,6 @@ export const CONFIG = {
     maxSpread: 0.08,
     /** 静止した伏せがこの時間続いたら測定を終える [ms] */
     holdMs: 2000,
-    /** 伏せ判定のしきい値 = min(faceDown.downThreshold, 実測 |z| × この割合) */
-    downRatio: 0.85,
   },
   focus: {
     /** ホーム画面に出す時間の候補 [分]（1 分は動作確認用） */
@@ -34,12 +32,12 @@ export const CONFIG = {
     /** ホーム画面で自由に入力できる時間の下限 [分] */
     customMinMinutes: 1,
     /** ホーム画面で自由に入力できる時間の上限 [分] */
-    customMaxMinutes: 30,
+    customMaxMinutes: 150,
     /** 途中終了するときの日報：「今回やったこと」「次回やること」それぞれの最低文字数（空白は数えない）。合計で 30 秒ほどかかる量 */
     exitReportMinChars: 20,
     /** ホーム画面を開いたまま伏せたときに自動で始めるフォーカスの長さ [分] */
     autoStartMinutes: 25,
-    /** 1 回のフォーカスで中断してよい時間の合計 [秒]。伏せ直してもリセットしない。超えると中断中は罰（画面演出・振動・音） */
+    /** 1 回の中断で許される時間 [秒]。集中を再開するとリセットし、次の中断では再び5分から数える */
     pauseLimitSec: 300,
     /** 罰の振動を繰り返す間隔 [ms] */
     penaltyVibrationIntervalMs: 1200,

@@ -1,5 +1,5 @@
 // 加速度センサーを購読し、伏せ／表向きの「確定した変化」を通知するフック。
-// 符号としきい値は、伏せの設定（calibrate 画面）で測った z から決める。
+// 符号は伏せの設定で測った z から決め、しきい値は CONFIG の固定値を使う。
 
 import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
@@ -18,7 +18,6 @@ export function useFaceDownParams() {
       upThreshold: CONFIG.faceDown.upThreshold,
       defaultZSign: settings.zSign,
     },
-    CONFIG.calibration.downRatio,
   );
   return { ...p, calibrated: settings.calibratedZ !== null };
 }

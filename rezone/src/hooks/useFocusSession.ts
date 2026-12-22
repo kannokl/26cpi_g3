@@ -27,7 +27,7 @@ export function useFocusSession(minutes: number) {
     dispatch({ type: 'START', minutes, now: Date.now() });
   }, [minutes]);
 
-  // 伏せ検知（符号・しきい値は伏せの設定から useFaceDown が決める）
+  // 伏せ検知（useFaceDown が較正した符号と固定のしきい値を使う）
   useFaceDown({
     enabled: active,
     onChange: (o) => dispatch({ type: o === 'faceDown' ? 'FACE_DOWN' : 'FACE_UP', now: Date.now() }),

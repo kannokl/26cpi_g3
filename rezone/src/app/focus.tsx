@@ -1,7 +1,7 @@
 // フォーカス画面：伏せ検知で計測し、持ち上げたら中断。
 // 終了は「日報を書いて終了」・緊急終了・時間到達。
-// 中断は 1 回のフォーカスで合計 CONFIG.focus.pauseLimitSec（5 分）まで。残りをカウントダウン表示し、
-// 使い切ると中断中は罰（画面演出は常に、振動・音は設定で選択）。
+// 中断は 1 回につき CONFIG.focus.pauseLimitSec（5 分）まで。再開のたびにリセットし、
+// 使い切ると中断中は設定で選んだ罰（電撃の画面演出・振動・音）。
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -48,7 +48,7 @@ export default function FocusScreen() {
   const [writingReport, setWritingReport] = useState(false);
 
   // 日報を書いている間は罰を出さない（書き終えるのに 30 秒ほどかかるため）
-  const { pausedSec, totalSec, leftSec, limitSec, overLimit, penaltyActive } = usePauseAlert(state, {
+  const { pausedSec, leftSec, limitSec, overLimit, penaltyActive } = usePauseAlert(state, {
     suppressed: writingReport,
   });
   const limitMin = Math.round(limitSec / 60);
@@ -90,11 +90,11 @@ export default function FocusScreen() {
       : state.phase === 'running'
         ? 'フォーカス中'
         : overLimit
-          ? `中断の合計が ${limitMin} 分を超えました！\nすぐに伏せて再開しましょう`
+          ? `今回の中断が ${limitMin} 分に達しました！\nすぐに伏せて再開しましょう`
           : '中断中：もう一度伏せると再開します';
 
-  // 画面演出は常に出す（振動・音だけ設定で選ぶ）
-  const showShock = penaltyActive;
+  // 電撃の画面演出も設定の選択に従う（既定ではオン）。
+  const showShock = penaltyActive && settings.penalties.shockVisual;
 
   return (
     <ShockEffect active={showShock}>
@@ -110,18 +110,18 @@ export default function FocusScreen() {
           </Text>
           {state.phase === 'waiting' && (
             <Text style={styles.limitInfo}>
-              中断できるのは合計 {limitMin} 分まで{'\n'}超えると中断中にペナルティが始まります
+              中断は1回につき {limitMin} 分まで{'\n'}集中を再開するとタイマーがリセットされます
             </Text>
           )}
           {state.phase === 'running' && (
             <Text style={styles.note}>
-              {leftSec > 0 ? `中断できる残り ${formatClock(Math.ceil(leftSec))}` : `中断の上限 ${limitMin} 分を使い切りました`}
+              次の中断は {limitMin} 分まで
             </Text>
           )}
           {state.phase === 'paused' &&
             (overLimit ? (
               <Text style={styles.pausedAlert}>
-                上限を {formatClock(totalSec - limitSec)} 超過（今回の中断 {formatClock(pausedSec)}）
+                上限を {formatClock(pausedSec - limitSec)} 超過（今回の中断 {formatClock(pausedSec)}）
               </Text>
             ) : (
               <View style={styles.countdown} accessibilityLabel={`中断できる残り ${formatClock(Math.ceil(leftSec))}`}>

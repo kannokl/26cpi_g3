@@ -124,24 +124,21 @@ export class FaceDownCalibrator {
 }
 
 /**
- * 伏せの設定で測った z から、伏せ判定に使う符号としきい値を決める。
+ * 伏せの設定で測った z から符号を決める。しきい値は設定値を固定で使う。
  * - zSign は測った z の符号
- * - downThreshold は「既定値」と「実測 |z| × downRatio」の小さいほう（少し傾いた机でも伏せと判定できるように）
+ * - 実測値の大きさによって伏せ判定のしきい値を下げない
  * - 未設定（null）なら既定の符号・しきい値のまま
  */
 export function faceDownParams(
   calibratedZ: number | null,
   base: { downThreshold: number; upThreshold: number; defaultZSign: 1 | -1 },
-  downRatio: number,
 ): { zSign: 1 | -1; downThreshold: number; upThreshold: number } {
   if (calibratedZ === null || !Number.isFinite(calibratedZ) || calibratedZ === 0) {
     return { zSign: base.defaultZSign, downThreshold: base.downThreshold, upThreshold: base.upThreshold };
   }
-  const downThreshold = Math.min(base.downThreshold, Math.abs(calibratedZ) * downRatio);
   return {
     zSign: calibratedZ > 0 ? 1 : -1,
-    downThreshold,
-    // 表向きのしきい値は伏せのしきい値より必ず下にする（ヒステリシスを保つ）
-    upThreshold: Math.min(base.upThreshold, downThreshold - 0.1),
+    downThreshold: base.downThreshold,
+    upThreshold: base.upThreshold,
   };
 }

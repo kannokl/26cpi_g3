@@ -1,6 +1,6 @@
 // 中断の残り時間と、罰を出すかを判定するフック。
-// 1 回のフォーカスで中断してよい時間は合計 CONFIG.focus.pauseLimitSec（5 分）。伏せ直してもリセットしない。
-// 合計が上限に達したら、それ以降の中断中は penaltyActive=true になる。
+// 1 回の中断で CONFIG.focus.pauseLimitSec（5 分）まで。集中を再開したらリセットする。
+// 今回の中断が上限に達したら penaltyActive=true になる。累計中断時間は別途記録する。
 // 罰の中身（画面演出・振動・音）は usePenalty / ShockEffect が受け持つ。
 
 import { useEffect, useState } from 'react';

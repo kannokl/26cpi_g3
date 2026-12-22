@@ -17,7 +17,7 @@ export interface Settings {
   calibratedZ: number | null;
   /** ホーム画面を開いたまま伏せたら、自動でフォーカスを始める */
   autoStartOnFaceDown: boolean;
-  /** 中断が長引いたときの罰（複数選べる）。shockVisual（画面演出）は設定に関係なく常に出す */
+  /** 中断が長引いたときの罰（電撃の画面演出・振動・音を個別に選べる） */
   penalties: Record<PenaltyKind, boolean>;
 }
 

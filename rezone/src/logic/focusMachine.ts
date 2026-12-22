@@ -115,7 +115,7 @@ export function totalPausedSeconds(s: FocusState, now: number): number {
   return s.pausedSeconds + currentPauseSeconds(s, now);
 }
 
-/** 中断できる残り秒数（合計の上限 limitSec から引く。0 未満にはしない） */
+/** 今回の中断の残り秒数。過去の中断時間は引かず、再開すると全量に戻る。 */
 export function pauseAllowanceLeft(s: FocusState, now: number, limitSec: number): number {
-  return Math.max(0, limitSec - totalPausedSeconds(s, now));
+  return Math.max(0, limitSec - currentPauseSeconds(s, now));
 }

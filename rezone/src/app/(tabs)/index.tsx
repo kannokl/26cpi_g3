@@ -127,12 +127,6 @@ export default function HomeScreen() {
         <Text style={styles.small}>{braceletText}</Text>
       </Card>
 
-      <Card>
-        <Label>グループ</Label>
-        <Text style={styles.small}>
-          {settings.group ? `${settings.group.name}（コード ${settings.group.id}）` : '未参加'}
-        </Text>
-      </Card>
     </Screen>
   );
 }
